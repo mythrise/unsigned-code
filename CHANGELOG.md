@@ -1,0 +1,33 @@
+# Changelog
+
+## [0.1.0-beta.1] - 2026-07-19
+
+### Added
+
+- unsigned account-first startup with automatic protected desktop API Key bootstrap and model selection.
+- Built-in model catalog, account console, documentation, Agent teams, API Key management, and skin pages.
+- Four ready-to-use Agent teams plus custom coordinators and arbitrary members with role, model, and prompt fields.
+- Silver-black skin selection, uploaded-image skins, and `gpt-image-2` skin generation through the unsigned gateway.
+- Cross-platform GitHub Actions packaging for Apple Silicon, Intel Mac, Windows x64, and Linux x64.
+
+### Changed
+
+- Rebranded the desktop shell, icons, protocol, package metadata, wordmark, and new-session experience as unsigned code.
+- Fixed the model provider to `https://newapi.54-249-214-114.sslip.io/v1` and removed user-facing provider/server setup.
+- Moved unsigned resources into the left navigation and preserved the exact workspace route when returning.
+- Replaced the legacy workflow fleet with unsigned-owned CI and release workflows.
+
+### Fixed
+
+- Added arbitrary member creation to custom Agent teams.
+- Prevented proxy settings from overlapping at narrow desktop widths.
+- Prevented resource pages from overwriting the desktop's last-active workspace route.
+- Ignored normal Electron `ERR_ABORTED` navigation cancellation instead of showing a false offline recovery state.
+
+### Security
+
+- Disabled upstream OpenCode session sharing in runtime and configuration so conversations and code diffs cannot be
+  uploaded to `opncd.ai`.
+- Isolated login cookies, blocked account-window downloads and unsafe navigation, redacted diagnostic logs, and
+  removed upstream workflows with write permissions or automated Issue/PR actions.
+- Added third-party notices and ignored production environment files and signing credentials.

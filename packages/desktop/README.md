@@ -1,12 +1,12 @@
-# OpenCode Desktop
+# unsigned code Desktop
 
-The OpenCode Desktop app, built with Electron.
+The unsigned model gateway's native AI coding desktop app, built with Electron and the OpenCode runtime.
 
 ## Development
 
 ```bash
 bun install
-bun dev
+bun run dev
 ```
 
 ## Build
@@ -15,5 +15,7 @@ Run the `build` script to build the app's JS assets, then `package` to
 bundle the assets as an application. The resulting app will be in `dist/`.
 
 ```bash
-bun run build && bun run package
+OPENCODE_VERSION=0.1.0-beta.1 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
+CSC_IDENTITY_AUTO_DISCOVERY=false bun run package:mac -- --arm64 --publish never \
+  -c.mac.identity=- -c.mac.notarize=false -c.dmg.sign=false
 ```

@@ -1,129 +1,87 @@
-<p align="center">
-  <a href="https://opencode.ai">
-    <picture>
-      <source srcset="packages/console/app/src/asset/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-      <source srcset="packages/console/app/src/asset/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src="packages/console/app/src/asset/logo-ornate-light.svg" alt="OpenCode logo">
-    </picture>
-  </a>
-</p>
-<p align="center">The open source AI coding agent.</p>
-<p align="center">
-  <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
-  <a href="https://www.npmjs.com/package/opencode-ai"><img alt="npm" src="https://img.shields.io/npm/v/opencode-ai?style=flat-square" /></a>
-  <a href="https://github.com/anomalyco/opencode/actions/workflows/publish.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/publish.yml?style=flat-square&branch=dev" /></a>
-</p>
+# unsigned code
 
-<p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh.md">简体中文</a> |
-  <a href="README.zht.md">繁體中文</a> |
-  <a href="README.ko.md">한국어</a> |
-  <a href="README.de.md">Deutsch</a> |
-  <a href="README.es.md">Español</a> |
-  <a href="README.fr.md">Français</a> |
-  <a href="README.it.md">Italiano</a> |
-  <a href="README.da.md">Dansk</a> |
-  <a href="README.ja.md">日本語</a> |
-  <a href="README.pl.md">Polski</a> |
-  <a href="README.ru.md">Русский</a> |
-  <a href="README.bs.md">Bosanski</a> |
-  <a href="README.ar.md">العربية</a> |
-  <a href="README.no.md">Norsk</a> |
-  <a href="README.br.md">Português (Brasil)</a> |
-  <a href="README.th.md">ไทย</a> |
-  <a href="README.tr.md">Türkçe</a> |
-  <a href="README.uk.md">Українська</a> |
-  <a href="README.bn.md">বাংলা</a> |
-  <a href="README.gr.md">Ελληνικά</a> |
-  <a href="README.vi.md">Tiếng Việt</a>
-</p>
+unsigned code 是 unsigned 中转站的原生 AI 编程桌面端。它以 OpenCode 的本地 coding runtime 为基础，内置
+unsigned Base URL、模型目录、账户登录、专属密钥、Agent 小队、皮肤、控制台和文档入口。
 
-[![OpenCode Terminal UI](packages/web/src/assets/lander/screenshot.png)](https://opencode.ai)
+用户无需填写 Base URL、复制桌面端 API Key、配置 Provider，或通过 CC Switch 转换配置。
 
----
+[![Release](https://img.shields.io/github/v/release/mythrise/unsigned-code?display_name=tag)](https://github.com/mythrise/unsigned-code/releases)
+[![Desktop build](https://github.com/mythrise/unsigned-code/actions/workflows/publish.yml/badge.svg)](https://github.com/mythrise/unsigned-code/actions/workflows/publish.yml)
 
-### Installation
+当前测试版本：`0.1.0-beta.1`。
 
-```bash
-# YOLO
-curl -fsSL https://opencode.ai/install | bash
+## 下载
 
-# Package managers
-npm i -g opencode-ai@latest        # or bun/pnpm/yarn
-scoop install opencode             # Windows
-choco install opencode             # Windows
-brew install anomalyco/tap/opencode # macOS and Linux (recommended, always up to date)
-brew install opencode              # macOS and Linux (official brew formula, updated less)
-sudo pacman -S opencode            # Arch Linux (Stable)
-paru -S opencode-bin               # Arch Linux (Latest from AUR)
-mise use -g opencode               # Any OS
-nix run nixpkgs#opencode           # or github:anomalyco/opencode for latest dev branch
-```
+从 [GitHub Releases](https://github.com/mythrise/unsigned-code/releases) 下载对应平台的安装包：
 
-> [!TIP]
-> Remove versions older than 0.1.x before installing.
+| 平台                | 安装包                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| macOS Apple Silicon | `unsigned-code-mac-arm64.dmg`                                                                              |
+| macOS Intel         | `unsigned-code-mac-x64.dmg`                                                                                |
+| Windows x64         | `unsigned-code-win-x64.exe`                                                                                |
+| Linux x64           | `unsigned-code-linux-x86_64.AppImage`、`unsigned-code-linux-amd64.deb` 或 `unsigned-code-linux-x86_64.rpm` |
 
-### Desktop App (BETA)
+未签名测试版在 macOS 和 Windows 上可能出现系统安全提示；正式签名和 Apple 公证状态会在每个 Release 的说明中标注。
 
-OpenCode is also available as a desktop application. Download directly from the [releases page](https://github.com/anomalyco/opencode/releases) or [opencode.ai/download](https://opencode.ai/download).
+## 使用流程
 
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-windows-x64.exe` |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
+1. 启动 unsigned code。
+2. 在复用的 unsigned 中转站页面登录或注册。
+3. 桌面端自动创建或选择该账户唯一的受保护内置密钥，并同步到本地 runtime。
+4. 选择中转站已有模型，打开项目并开始对话。
+
+如果当前网络无法直连中转站，登录恢复页和「设置 → 梯子转发端口」都可以配置本机
+`127.0.0.1` HTTP/HTTPS 代理端口。该设置同时作用于登录、模型目录和模型请求。
+
+## 主要功能
+
+- unsigned 模型广场与内置模型选择，只展示中转站提供的模型。
+- 账户优先启动与自动内置密钥同步；内置密钥不可显示、导出或删除。
+- 外用 API Key 管理，支持全局与按项目的日、周、月额度。
+- 四个预设 Agent 小队：代码审查、方案设计、创新发散、代码完成。
+- 自定义 Agent 小队：协调 Agent、执行模式、成员角色、成员模型和独立提示词。
+- 银黑皮肤系统、图片上传，以及通过中转站 `gpt-image-2` 生成皮肤。
+- 控制台、模型广场、文档、Agent 集群、API Key 和皮肤资源入口。
+- 固定 Base URL：`https://newapi.54-249-214-114.sslip.io/v1`。
+
+## 本地开发
+
+需要 Bun `1.3.14` 和当前 Electron 支持的 Node/native 构建环境。
 
 ```bash
-# macOS (Homebrew)
-brew install --cask opencode-desktop
-# Windows (Scoop)
-scoop bucket add extras; scoop install extras/opencode-desktop
+bun install
+bun run dev:desktop
 ```
 
-#### Installation Directory
-
-The install script respects the following priority order for the installation path:
-
-1. `$OPENCODE_INSTALL_DIR` - Custom installation directory
-2. `$XDG_BIN_DIR` - XDG Base Directory Specification compliant path
-3. `$HOME/bin` - Standard user binary directory (if it exists or can be created)
-4. `$HOME/.opencode/bin` - Default fallback
+测试与静态构建：
 
 ```bash
-# Examples
-OPENCODE_INSTALL_DIR=/usr/local/bin curl -fsSL https://opencode.ai/install | bash
-XDG_BIN_DIR=$HOME/.local/bin curl -fsSL https://opencode.ai/install | bash
+cd packages/app && bun run test && bun run typecheck
+cd ../desktop && bun test src && bun run typecheck && bun run build
+cd ../opencode && bun test test/agent/agent.test.ts test/provider/transform.test.ts \
+  test/session/retry.test.ts test/session/system.test.ts test/tool/task.test.ts \
+  test/config/unsigned-only.test.ts test/server/experimental-skin.test.ts
 ```
 
-### Agents
+本机生成当前平台安装包：
 
-OpenCode includes two built-in agents you can switch between with the `Tab` key.
+```bash
+cd packages/desktop
+OPENCODE_VERSION=0.1.0-beta.1 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
+CSC_IDENTITY_AUTO_DISCOVERY=false bun run package:mac -- --arm64 --publish never \
+  -c.mac.identity=- -c.mac.notarize=false -c.dmg.sign=false
+```
 
-- **build** - Default, full-access agent for development work
-- **plan** - Read-only agent for analysis and code exploration
-  - Denies file edits by default
-  - Asks permission before running bash commands
-  - Ideal for exploring unfamiliar codebases or planning changes
+跨平台发布、校验值、Apple 公证与 Windows 签名配置见 [docs/releasing.md](docs/releasing.md)。
 
-Also included is a **general** subagent for complex searches and multistep tasks.
-This is used internally and can be invoked using `@general` in messages.
+## 架构与安全
 
-Learn more about [agents](https://opencode.ai/docs/agents).
+详细设计见 [docs/unsigned-integration.md](docs/unsigned-integration.md)。桌面 renderer 只连接本机 sidecar；账户页面使用隔离的
+`persist:unsigned-account` Cookie 分区，无 Node integration、无主 preload，并限制导航、下载和权限。API Key 不会写入烘焙配置、
+renderer storage 或可导出的诊断日志。
 
-### Documentation
+## 上游与许可证
 
-For more info on how to configure OpenCode, [**head over to our docs**](https://opencode.ai/docs).
-
-### Contributing
-
-If you're interested in contributing to OpenCode, please read our [contributing docs](./CONTRIBUTING.md) before submitting a pull request.
-
-### Building on OpenCode
-
-If you are working on a project that's related to OpenCode and is using "opencode" as part of its name, for example "opencode-dashboard" or "opencode-mobile", please add a note to your README to clarify that it is not built by the OpenCode team and is not affiliated with us in any way.
-
----
-
-**Join our community** [Discord](https://discord.gg/opencode) | [X.com](https://x.com/opencode)
+本项目基于 [anomalyco/opencode](https://github.com/anomalyco/opencode) 修改，遵循 MIT License。unsigned code 不是
+OpenCode 官方发行版，也不由 OpenCode 团队维护。上游版权与许可证声明保留在 [LICENSE](LICENSE) 中，Agent 模版与
+皮肤设计参考的第三方项目声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
