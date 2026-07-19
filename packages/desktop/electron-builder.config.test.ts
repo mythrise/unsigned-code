@@ -7,6 +7,15 @@ const channels = [
   { channel: "prod", appId: "io.unsigned.desktop" },
 ] as const
 
+test("declares a Linux package maintainer email", async () => {
+  const packageJson = await Bun.file(new URL("./package.json", import.meta.url)).json()
+
+  expect(packageJson.author).toEqual({
+    name: "unsigned",
+    email: "179952726+mythrise@users.noreply.github.com",
+  })
+})
+
 for (const channel of channels) {
   test(`uses one Linux desktop identity for ${channel.channel}`, async () => {
     const previous = process.env.OPENCODE_CHANNEL

@@ -7,7 +7,8 @@
   "license": "MIT",
   "homepage": "https://newapi.54-249-214-114.sslip.io",
   "author": {
-    "name": "unsigned"
+    "name": "unsigned",
+    "email": "179952726+mythrise@users.noreply.github.com"
   },
   "scripts": {
     "typecheck": "tsgo -b",
