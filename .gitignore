@@ -4,6 +4,14 @@ node_modules
 .sst
 .env
 .env.local
+.env.*
+!.env.example
+!.env.*.example
+*.p12
+*.pfx
+*.p8
+*.pem
+*.key
 .idea
 .vscode
 .codex
@@ -32,3 +40,4 @@ UPCOMING_CHANGELOG.md
 logs/
 *.bun-build
 tsconfig.tsbuildinfo
+.gstack/

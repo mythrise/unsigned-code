@@ -1,521 +1,536 @@
-name: publish
-run-name: "${{ format('release {0}', inputs.bump) }}"
+name: unsigned code desktop release
+run-name: "unsigned code v${{ inputs.version }}${{ inputs.prerelease && ' (prerelease)' || '' }}"
 
 on:
-  push:
-    branches:
-      - ci
-      - dev
-      - beta
-      - fix/npm-native-binary-install
-      - snapshot-*
   workflow_dispatch:
     inputs:
-      bump:
-        description: "Bump major, minor, or patch"
-        required: false
-        type: choice
-        options:
-          - major
-          - minor
-          - patch
       version:
-        description: "Override version (optional)"
-        required: false
+        description: "Release version, for example 0.1.0-beta.1 (an optional leading v is accepted)"
+        required: true
         type: string
+      prerelease:
+        description: "Publish as a GitHub prerelease"
+        required: true
+        default: true
+        type: boolean
 
-concurrency: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.version || inputs.bump }}
+concurrency:
+  group: unsigned-code-desktop-release-${{ inputs.version }}
+  cancel-in-progress: false
 
 permissions:
-  id-token: write
-  contents: write
-  packages: write
+  contents: read
+
+env:
+  BUN_VERSION: "1.3.14"
+  OPENCODE_CHANNEL: prod
 
 jobs:
-  version:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    if: github.repository == 'anomalyco/opencode'
-    steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
-        with:
-          fetch-depth: 0
-
-      - uses: ./.github/actions/setup-bun
-
-      - name: Setup git committer
-        id: committer
-        uses: ./.github/actions/setup-git-committer
-        with:
-          opencode-app-id: ${{ vars.OPENCODE_APP_ID }}
-          opencode-app-secret: ${{ secrets.OPENCODE_APP_SECRET }}
-
-      - name: Install OpenCode
-        if: inputs.bump || inputs.version
-        run: bun i -g opencode-ai
-
-      - id: version
-        run: |
-          ./script/version.ts
-        env:
-          GH_TOKEN: ${{ steps.committer.outputs.token }}
-          OPENCODE_BUMP: ${{ inputs.bump }}
-          OPENCODE_VERSION: ${{ inputs.version }}
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          GH_REPO: ${{ (github.ref_name == 'beta' && 'anomalyco/opencode-beta') || github.repository }}
+  metadata:
+    name: Validate release metadata
+    runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      release: ${{ steps.version.outputs.release }}
-      tag: ${{ steps.version.outputs.tag }}
-      repo: ${{ steps.version.outputs.repo }}
-
-  build-cli:
-    needs: version
-    runs-on: blacksmith-4vcpu-ubuntu-2404
-    if: github.repository == 'anomalyco/opencode'
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
-        with:
-          fetch-tags: true
-
-      - uses: ./.github/actions/setup-bun
-
-      - name: Setup git committer
-        id: committer
-        uses: ./.github/actions/setup-git-committer
-        with:
-          opencode-app-id: ${{ vars.OPENCODE_APP_ID }}
-          opencode-app-secret: ${{ secrets.OPENCODE_APP_SECRET }}
-
-      - name: Build
-        id: build
-        run: |
-          ./packages/opencode/script/build.ts ${{ (github.ref_name == 'beta' && '--sourcemaps') || '' }}
-          ./packages/cli/script/build.ts ${{ (github.ref_name == 'beta' && '--sourcemaps') || '' }}
+      - name: Validate version
+        id: release
+        shell: bash
         env:
-          OPENCODE_VERSION: ${{ needs.version.outputs.version }}
-          OPENCODE_RELEASE: ${{ needs.version.outputs.release }}
-          GH_REPO: ${{ needs.version.outputs.repo }}
-          GH_TOKEN: ${{ steps.committer.outputs.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: opencode-cli
-          path: |
-            packages/opencode/dist/opencode-darwin*
-            packages/opencode/dist/opencode-linux*
+          version="${INPUT_VERSION#v}"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: opencode-cli-windows
-          path: packages/opencode/dist/opencode-windows*
+          if [[ ! "$version" =~ $semver ]]; then
+            echo "::error title=Invalid version::'$INPUT_VERSION' is not a valid semantic version"
+            exit 1
+          fi
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: opencode-preview-cli
-          path: packages/cli/dist/cli-*
+          if [[ "$INPUT_PRERELEASE" != "true" && "$INPUT_PRERELEASE" != "false" ]]; then
+            echo "::error title=Invalid prerelease input::Expected true or false"
+            exit 1
+          fi
 
-    outputs:
-      version: ${{ needs.version.outputs.version }}
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$INPUT_PRERELEASE" >> "$GITHUB_OUTPUT"
 
-  sign-cli-windows:
-    needs:
-      - build-cli
-      - version
-    runs-on: blacksmith-4vcpu-windows-2025
-    if: github.repository == 'anomalyco/opencode'
-    env:
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
-      AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE: ${{ secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE }}
-      AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          {
+            echo "### unsigned code desktop release"
+            echo ""
+            echo "- Tag: \`v$version\`"
+            echo "- Prerelease: \`$INPUT_PRERELEASE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    name: Typecheck and test
+    needs: metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          name: opencode-cli-windows
-          path: packages/opencode/dist
+          node-version: "24"
 
-      - name: Setup git committer
-        id: committer
-        uses: ./.github/actions/setup-git-committer
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          opencode-app-id: ${{ vars.OPENCODE_APP_ID }}
-          opencode-app-secret: ${{ secrets.OPENCODE_APP_SECRET }}
+          bun-version: ${{ env.BUN_VERSION }}
 
-      - name: Azure login
-        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
-        with:
-          client-id: ${{ env.AZURE_CLIENT_ID }}
-          tenant-id: ${{ env.AZURE_TENANT_ID }}
-          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
 
-      - uses: azure/artifact-signing-action@b443cf8ea4124818d2ea9f043cba29fc3ec47b16 # v1.2.0
-        with:
-          endpoint: ${{ env.AZURE_TRUSTED_SIGNING_ENDPOINT }}
-          signing-account-name: ${{ env.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
-          certificate-profile-name: ${{ env.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE }}
-          files: |
-            ${{ github.workspace }}\packages\opencode\dist\opencode-windows-arm64\bin\opencode.exe
-            ${{ github.workspace }}\packages\opencode\dist\opencode-windows-x64\bin\opencode.exe
-            ${{ github.workspace }}\packages\opencode\dist\opencode-windows-x64-baseline\bin\opencode.exe
-          exclude-environment-credential: true
-          exclude-workload-identity-credential: true
-          exclude-managed-identity-credential: true
-          exclude-shared-token-cache-credential: true
-          exclude-visual-studio-credential: true
-          exclude-visual-studio-code-credential: true
-          exclude-azure-cli-credential: false
-          exclude-azure-powershell-credential: true
-          exclude-azure-developer-cli-credential: true
-          exclude-interactive-browser-credential: true
-
-      - name: Verify Windows CLI signatures
-        shell: pwsh
+      - name: Typecheck release packages
         run: |
-          $files = @(
-            "${{ github.workspace }}\packages\opencode\dist\opencode-windows-arm64\bin\opencode.exe",
-            "${{ github.workspace }}\packages\opencode\dist\opencode-windows-x64\bin\opencode.exe",
-            "${{ github.workspace }}\packages\opencode\dist\opencode-windows-x64-baseline\bin\opencode.exe"
-          )
+          bun run --cwd packages/app typecheck
+          bun run --cwd packages/desktop typecheck
+          bun run --cwd packages/opencode typecheck
 
-          foreach ($file in $files) {
-            $sig = Get-AuthenticodeSignature $file
-            if ($sig.Status -ne "Valid") {
-              throw "Invalid signature for ${file}: $($sig.Status)"
-            }
-          }
+      - name: Test app
+        working-directory: packages/app
+        run: bun run test
 
-      - name: Repack Windows CLI archives
-        working-directory: packages/opencode/dist
-        shell: pwsh
+      - name: Test desktop
+        working-directory: packages/desktop
+        run: bun test --timeout 30000 .
+
+      - name: Test changed OpenCode runtime areas
+        working-directory: packages/opencode
         run: |
-          Compress-Archive -Path "opencode-windows-arm64\bin\*" -DestinationPath "opencode-windows-arm64.zip" -Force
-          Compress-Archive -Path "opencode-windows-x64\bin\*" -DestinationPath "opencode-windows-x64.zip" -Force
-          Compress-Archive -Path "opencode-windows-x64-baseline\bin\*" -DestinationPath "opencode-windows-x64-baseline.zip" -Force
+          bun test --timeout 60000 --only-failures \
+            test/agent/agent.test.ts \
+            test/config/unsigned-only.test.ts \
+            test/provider/transform.test.ts \
+            test/server/experimental-skin.test.ts \
+            test/session/retry.test.ts \
+            test/session/system.test.ts \
+            test/tool/task.test.ts
 
-      - name: Upload signed Windows CLI release assets
-        if: needs.version.outputs.release != ''
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ steps.committer.outputs.token }}
-        run: |
-          gh release upload "v${{ needs.version.outputs.version }}" `
-            "${{ github.workspace }}\packages\opencode\dist\opencode-windows-arm64.zip" `
-            "${{ github.workspace }}\packages\opencode\dist\opencode-windows-x64.zip" `
-            "${{ github.workspace }}\packages\opencode\dist\opencode-windows-x64-baseline.zip" `
-            --clobber `
-            --repo "${{ needs.version.outputs.repo }}"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: opencode-cli-signed-windows
-          path: |
-            packages/opencode/dist/opencode-windows-arm64
-            packages/opencode/dist/opencode-windows-x64
-            packages/opencode/dist/opencode-windows-x64-baseline
-
-  build-electron:
+  package:
+    name: Package ${{ matrix.name }}
     needs:
-      - build-cli
-      - version
-    if: github.repository == 'anomalyco/opencode'
-    continue-on-error: false
-    env:
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
-      AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE: ${{ secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE }}
-      AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+      - metadata
+      - verify
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
-        settings:
-          - host: macos-26-intel
-            target: x86_64-apple-darwin
-            platform_flag: --mac --x64
-            bun_install_flags: --os=darwin --cpu=x64
-          - host: macos-26
-            target: aarch64-apple-darwin
-            platform_flag: --mac --arm64
-            bun_install_flags: --os=darwin --cpu=arm64
-          # github-hosted: blacksmith lacks ARM64 MSVC cross-compilation toolchain
-          - host: "windows-2025"
-            target: aarch64-pc-windows-msvc
-            platform_flag: --win --arm64
-          - host: "blacksmith-4vcpu-windows-2025"
-            target: x86_64-pc-windows-msvc
-            platform_flag: --win
-          - host: "blacksmith-4vcpu-ubuntu-2404"
-            target: x86_64-unknown-linux-gnu
-            platform_flag: --linux
-          - host: "blacksmith-4vcpu-ubuntu-2404-arm"
-            target: aarch64-unknown-linux-gnu
-            platform_flag: --linux --arm64
-    runs-on: ${{ matrix.settings.host }}
+        include:
+          - id: macos-arm64
+            name: macOS ARM64
+            runner: macos-26
+            platform: macos
+            builder_args: "--mac --arm64"
+          - id: macos-x64
+            name: macOS x64
+            runner: macos-26-intel
+            platform: macos
+            builder_args: "--mac --x64"
+          - id: windows-x64
+            name: Windows x64
+            runner: windows-2025
+            platform: windows
+            builder_args: "--win --x64"
+          - id: linux-x64
+            name: Linux x64
+            runner: ubuntu-24.04
+            platform: linux
+            builder_args: "--linux --x64"
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - uses: apple-actions/import-codesign-certs@8f3fb608891dd2244cdab3d69cd68c0d37a7fe93 # v2.0.0
-        if: runner.os == 'macOS'
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          keychain: build
+          node-version: "24"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install Linux packaging tools
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm
+
+      - name: Install dependencies
+        if: runner.os != 'Windows'
+        run: bun install --frozen-lockfile
+
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        run: bun install --frozen-lockfile --linker hoisted
+
+      - name: Detect optional signing credentials
+        id: signing
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_B64: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD_VALUE: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID_VALUE: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_VALUE: ${{ secrets.APPLE_API_ISSUER }}
+          AZURE_CLIENT_ID_VALUE: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID_VALUE: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID_VALUE: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_SIGNING_ENDPOINT_VALUE: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT_VALUE: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
+          AZURE_SIGNING_PROFILE_VALUE: ${{ secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE }}
+        run: |
+          set -euo pipefail
+
+          mac_sign=false
+          mac_notarize=false
+          windows_sign=false
+
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            if [[ -n "$APPLE_CERTIFICATE_B64" && -n "$APPLE_CERTIFICATE_PASSWORD_VALUE" ]]; then
+              mac_sign=true
+              if [[ -n "$APPLE_API_PRIVATE_KEY" && -n "$APPLE_API_KEY_ID_VALUE" && -n "$APPLE_API_ISSUER_VALUE" ]]; then
+                mac_notarize=true
+              else
+                echo "::warning title=macOS notarization disabled::Developer ID signing is configured, but the complete notarization credential set is not available"
+              fi
+            else
+              echo "::warning title=Unsigned macOS test build::Apple signing secrets are not configured; the app will use an ad-hoc signature and will not be notarized"
+            fi
+          fi
+
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            if [[ -n "$AZURE_CLIENT_ID_VALUE" && -n "$AZURE_TENANT_ID_VALUE" && -n "$AZURE_SUBSCRIPTION_ID_VALUE" && -n "$AZURE_SIGNING_ENDPOINT_VALUE" && -n "$AZURE_SIGNING_ACCOUNT_VALUE" && -n "$AZURE_SIGNING_PROFILE_VALUE" ]]; then
+              windows_sign=true
+            else
+              echo "::warning title=Unsigned Windows test build::Azure Trusted Signing secrets are not configured; an unsigned NSIS installer will be produced"
+            fi
+          fi
+
+          echo "mac_sign=$mac_sign" >> "$GITHUB_OUTPUT"
+          echo "mac_notarize=$mac_notarize" >> "$GITHUB_OUTPUT"
+          echo "windows_sign=$windows_sign" >> "$GITHUB_OUTPUT"
+
+      - name: Import Apple Developer ID certificate
+        if: matrix.platform == 'macos' && steps.signing.outputs.mac_sign == 'true'
+        uses: apple-actions/import-codesign-certs@v7
+        with:
           p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
 
-      - name: Setup Apple API Key
-        if: runner.os == 'macOS'
-        run: echo "${{ secrets.APPLE_API_KEY_PATH }}" > $RUNNER_TEMP/apple-api-key.p8
-
-      - uses: ./.github/actions/setup-bun
-        with:
-          install-flags: ${{ matrix.settings.bun_install_flags }}
-
-      - name: Azure login
-        if: runner.os == 'Windows'
-        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5 # v2.3.0
-        with:
-          client-id: ${{ env.AZURE_CLIENT_ID }}
-          tenant-id: ${{ env.AZURE_TENANT_ID }}
-          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "24"
-
-      - name: Cache apt packages
-        if: contains(matrix.settings.host, 'ubuntu')
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/apt-cache
-          key: ${{ runner.os }}-${{ matrix.settings.target }}-apt-electron-${{ hashFiles('.github/workflows/publish.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ matrix.settings.target }}-apt-electron-
-
-      - name: Install dependencies (ubuntu only)
-        if: contains(matrix.settings.host, 'ubuntu')
+      - name: Configure Apple notarization
+        if: matrix.platform == 'macos' && steps.signing.outputs.mac_notarize == 'true'
+        shell: bash
+        env:
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID_VALUE: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_VALUE: ${{ secrets.APPLE_API_ISSUER }}
         run: |
-          mkdir -p ~/apt-cache && chmod -R a+rw ~/apt-cache
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends -o dir::cache::archives="$HOME/apt-cache" rpm
-          sudo chmod -R a+rw ~/apt-cache
+          set -euo pipefail
 
-      - name: Setup git committer
-        id: committer
-        uses: ./.github/actions/setup-git-committer
+          key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID_VALUE}.p8"
+          printf '%s\n' "$APPLE_API_PRIVATE_KEY" > "$key_path"
+          chmod 600 "$key_path"
+
+          echo "APPLE_API_KEY=$key_path" >> "$GITHUB_ENV"
+          echo "APPLE_API_KEY_ID=$APPLE_API_KEY_ID_VALUE" >> "$GITHUB_ENV"
+          echo "APPLE_API_ISSUER=$APPLE_API_ISSUER_VALUE" >> "$GITHUB_ENV"
+
+      - name: Login to Azure for Trusted Signing
+        if: matrix.platform == 'windows' && steps.signing.outputs.windows_sign == 'true'
+        uses: azure/login@v3
         with:
-          opencode-app-id: ${{ vars.OPENCODE_APP_ID }}
-          opencode-app-secret: ${{ secrets.OPENCODE_APP_SECRET }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Prepare
-        run: bun ./scripts/prepare.ts
+      - name: Prepare desktop sources
         working-directory: packages/desktop
         env:
-          OPENCODE_VERSION: ${{ needs.version.outputs.version }}
-          OPENCODE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-          OPENCODE_CLI_ARTIFACT: ${{ (runner.os == 'Windows' && 'opencode-cli-windows') || 'opencode-cli' }}
-          RUST_TARGET: ${{ matrix.settings.target }}
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
+          OPENCODE_VERSION: ${{ needs.metadata.outputs.version }}
+        run: bun ./scripts/prepare.ts
 
-      - name: Build
-        run: bun run build
+      - name: Build desktop application
         working-directory: packages/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-          OPENCODE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ vars.WEB_SENTRY_PROJECT }}
-          SENTRY_RELEASE: desktop@${{ needs.version.outputs.version }}
-          VITE_SENTRY_DSN: ${{ vars.WEB_SENTRY_DSN }}
-          VITE_SENTRY_ENVIRONMENT: ${{ (github.ref_name == 'beta' && 'beta') || 'production' }}
-          VITE_SENTRY_RELEASE: desktop@${{ needs.version.outputs.version }}
+          OPENCODE_VERSION: ${{ needs.metadata.outputs.version }}
+        run: bunx electron-vite build
 
-      - name: Package
-        if: needs.version.outputs.release
-        run: npx electron-builder ${{ matrix.settings.platform_flag }} --publish never --config electron-builder.config.ts
+      - name: Package installers
         working-directory: packages/desktop
-        timeout-minutes: 60
+        shell: bash
         env:
-          OPENCODE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-          GH_TOKEN: ${{ steps.committer.outputs.token }}
-          CSC_LINK: ${{ secrets.APPLE_CERTIFICATE }}
-          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_API_KEY: ${{ runner.temp }}/apple-api-key.p8
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-
-      - name: Package (no publish)
-        if: ${{ !needs.version.outputs.release }}
-        run: npx electron-builder ${{ matrix.settings.platform_flag }} --publish never --config electron-builder.config.ts
-        working-directory: packages/desktop
-        timeout-minutes: 60
-        env:
-          OPENCODE_CHANNEL: ${{ (github.ref_name == 'beta' && 'beta') || 'prod' }}
-
-      - name: Create macOS .app.tar.gz
-        if: runner.os == 'macOS' && needs.version.outputs.release
-        working-directory: packages/desktop/dist
+          OPENCODE_VERSION: ${{ needs.metadata.outputs.version }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ steps.signing.outputs.windows_sign == 'true' && secrets.AZURE_TRUSTED_SIGNING_ENDPOINT || '' }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: ${{ steps.signing.outputs.windows_sign == 'true' && secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME || '' }}
+          AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE: ${{ steps.signing.outputs.windows_sign == 'true' && secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE || '' }}
         run: |
-          if [[ "${{ matrix.settings.target }}" == "x86_64-apple-darwin" ]]; then
-            APP_DIR="mac"
-            OUT_NAME="opencode-desktop-mac-x64.app.tar.gz"
-          elif [[ "${{ matrix.settings.target }}" == "aarch64-apple-darwin" ]]; then
-            APP_DIR="mac-arm64"
-            OUT_NAME="opencode-desktop-mac-arm64.app.tar.gz"
-          else
-            echo "Unknown macOS target: ${{ matrix.settings.target }}"
-            exit 1
-          fi
-          APP_PATH=$(find "$APP_DIR" -maxdepth 1 -name "*.app" -type d | head -1)
-          if [ -z "$APP_PATH" ]; then
-            echo "No .app bundle found in $APP_DIR"
-            exit 1
-          fi
-          tar -czf "$OUT_NAME" -C "$(dirname "$APP_PATH")" "$(basename "$APP_PATH")"
+          set -euo pipefail
 
-      - name: Verify signed Windows Electron artifacts
-        if: runner.os == 'Windows'
+          read -r -a builder_args <<< "${{ matrix.builder_args }}"
+
+          if [[ "${{ matrix.platform }}" == "macos" ]]; then
+            if [[ "${{ steps.signing.outputs.mac_sign }}" != "true" ]]; then
+              export CSC_IDENTITY_AUTO_DISCOVERY=false
+              builder_args+=("--config.mac.identity=-" "--config.mac.notarize=false" "--config.dmg.sign=false")
+            elif [[ "${{ steps.signing.outputs.mac_notarize }}" != "true" ]]; then
+              builder_args+=("--config.mac.notarize=false")
+            fi
+          fi
+
+          bunx electron-builder \
+            "${builder_args[@]}" \
+            --publish never \
+            --config electron-builder.config.ts
+
+      - name: Verify expected installer formats
+        working-directory: packages/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          require_count() {
+            local pattern="$1"
+            local expected="$2"
+            local files=(dist/$pattern)
+            if (( ${#files[@]} != expected )); then
+              echo "::error title=Missing installer::Expected $expected '$pattern' file(s), found ${#files[@]}"
+              find dist -maxdepth 2 -type f -print || true
+              exit 1
+            fi
+          }
+
+          case "${{ matrix.platform }}" in
+            macos)
+              require_count "*.dmg" 1
+              require_count "*.zip" 1
+              ;;
+            windows)
+              require_count "*.exe" 1
+              ;;
+            linux)
+              require_count "*.AppImage" 1
+              require_count "*.deb" 1
+              require_count "*.rpm" 1
+              ;;
+          esac
+
+      - name: Verify Apple code signature
+        if: matrix.platform == 'macos' && steps.signing.outputs.mac_sign == 'true'
+        working-directory: packages/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_path=$(find dist -maxdepth 2 -type d -name '*.app' -print -quit)
+          if [[ -z "$app_path" ]]; then
+            echo "::error title=Missing app bundle::No packaged macOS app bundle was found"
+            exit 1
+          fi
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+
+      - name: Verify Windows Authenticode signature
+        if: matrix.platform == 'windows' && steps.signing.outputs.windows_sign == 'true'
+        working-directory: packages/desktop
         shell: pwsh
         run: |
-          $files = @()
-          $files += Get-ChildItem "${{ github.workspace }}\packages\desktop\dist\*.exe" | Select-Object -ExpandProperty FullName
-          $files += Get-ChildItem "${{ github.workspace }}\packages\desktop\dist\*unpacked\*.exe" | Select-Object -ExpandProperty FullName
-          $files += Get-ChildItem "${{ github.workspace }}\packages\desktop\dist\*unpacked\resources\opencode-cli.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          $installers = Get-ChildItem -Path dist -Filter *.exe
+          if ($installers.Count -ne 1) {
+            throw "Expected one NSIS installer, found $($installers.Count)"
+          }
 
-          foreach ($file in $files | Select-Object -Unique) {
-            $sig = Get-AuthenticodeSignature $file
-            if ($sig.Status -ne "Valid") {
-              throw "Invalid signature for ${file}: $($sig.Status)"
+          foreach ($installer in $installers) {
+            $signature = Get-AuthenticodeSignature $installer.FullName
+            if ($signature.Status -ne "Valid") {
+              throw "Invalid Authenticode signature for $($installer.FullName): $($signature.Status)"
             }
           }
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: opencode-desktop-${{ matrix.settings.target }}
-          path: packages/desktop/dist/*
+      - name: Record signing status
+        working-directory: packages/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: needs.version.outputs.release
-        with:
-          name: latest-yml-${{ matrix.settings.target }}
-          path: packages/desktop/dist/latest*.yml
+          status_file="dist/SIGNING-STATUS-${{ matrix.id }}.txt"
+          case "${{ matrix.platform }}" in
+            macos)
+              if [[ "${{ steps.signing.outputs.mac_notarize }}" == "true" ]]; then
+                echo "${{ matrix.name }}: Developer ID signed and Apple notarized." > "$status_file"
+              elif [[ "${{ steps.signing.outputs.mac_sign }}" == "true" ]]; then
+                echo "${{ matrix.name }}: Developer ID signed, but not notarized." > "$status_file"
+              else
+                echo "${{ matrix.name }}: ad-hoc signed test build; not Apple notarized." > "$status_file"
+              fi
+              ;;
+            windows)
+              if [[ "${{ steps.signing.outputs.windows_sign }}" == "true" ]]; then
+                echo "${{ matrix.name }}: signed with Azure Trusted Signing." > "$status_file"
+              else
+                echo "${{ matrix.name }}: unsigned test build." > "$status_file"
+              fi
+              ;;
+            linux)
+              echo "${{ matrix.name }}: unsigned packages; integrity is covered by SHA256SUMS." > "$status_file"
+              ;;
+          esac
 
-  publish:
+          printf '%s\n' "$(<"$status_file")" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload packaged installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-code-${{ matrix.id }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            packages/desktop/dist/*.dmg
+            packages/desktop/dist/*.zip
+            packages/desktop/dist/*.exe
+            packages/desktop/dist/*.AppImage
+            packages/desktop/dist/*.deb
+            packages/desktop/dist/*.rpm
+            packages/desktop/dist/SIGNING-STATUS-*.txt
+
+  release:
+    name: Publish GitHub Release
     needs:
-      - version
-      - build-cli
-      - sign-cli-windows
-      - build-electron
-    if: always() && !failure() && !cancelled()
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+      - metadata
+      - package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744 # v3.6.0
-
-      - uses: ./.github/actions/setup-bun
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+      - name: Download packaged installers
+        uses: actions/download-artifact@v8
         with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: "24"
-          registry-url: "https://registry.npmjs.org"
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: opencode-cli
-          path: packages/opencode/dist
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: opencode-cli-windows
-          path: packages/opencode/dist
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: opencode-cli-signed-windows
-          path: packages/opencode/dist
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: opencode-preview-cli
-          path: packages/cli/dist
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: needs.version.outputs.release
-        with:
-          pattern: latest-yml-*
-          path: /tmp/latest-yml
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: needs.version.outputs.release
-        with:
-          pattern: opencode-desktop-*
-          path: /tmp/desktop
+          pattern: unsigned-code-*
+          path: release-assets
           merge-multiple: true
 
-      - name: Setup git committer
-        id: committer
-        uses: ./.github/actions/setup-git-committer
-        with:
-          opencode-app-id: ${{ vars.OPENCODE_APP_ID }}
-          opencode-app-secret: ${{ secrets.OPENCODE_APP_SECRET }}
-
-      - name: Cache apt packages (AUR)
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: /var/cache/apt/archives
-          key: ${{ runner.os }}-apt-aur-${{ hashFiles('.github/workflows/publish.yml') }}
-          restore-keys: |
-            ${{ runner.os }}-apt-aur-
-
-      - name: Setup SSH for AUR
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pacman-package-manager
-          mkdir -p ~/.ssh
-          echo "${{ secrets.AUR_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          git config --global user.email "opencode@sst.dev"
-          git config --global user.name "opencode"
-          ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts || true
-
-      - name: Upload desktop release assets
-        if: needs.version.outputs.release
+      - name: Validate assets and create SHA256SUMS
+        shell: bash
         env:
-          GH_TOKEN: ${{ steps.committer.outputs.token }}
+          RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+          RELEASE_PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
         run: |
+          set -euo pipefail
           shopt -s nullglob
-          files=(/tmp/desktop/*.{exe,blockmap,dmg,zip,AppImage,deb,rpm} /tmp/desktop/*.app.tar.gz)
-          if (( ${#files[@]} == 0 )); then
-            echo "No desktop release assets found"
+
+          require_count() {
+            local pattern="$1"
+            local expected="$2"
+            local files=(release-assets/$pattern)
+            if (( ${#files[@]} != expected )); then
+              echo "::error title=Incomplete release::Expected $expected '$pattern' asset(s), found ${#files[@]}"
+              find release-assets -maxdepth 1 -type f -print || true
+              exit 1
+            fi
+          }
+
+          require_count "*.dmg" 2
+          require_count "*.zip" 2
+          require_count "*.exe" 1
+          require_count "*.AppImage" 1
+          require_count "*.deb" 1
+          require_count "*.rpm" 1
+
+          status_files=(release-assets/SIGNING-STATUS-*.txt)
+          if (( ${#status_files[@]} != 4 )); then
+            echo "::error title=Missing signing metadata::Expected four platform signing status files"
             exit 1
           fi
-          gh release upload "v${{ needs.version.outputs.version }}" "${files[@]}" --clobber --repo "${{ needs.version.outputs.repo }}"
 
-      - run: ./script/publish.ts
+          {
+            echo "unsigned code desktop v$RELEASE_VERSION"
+            echo ""
+            if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
+              echo "This is a prerelease build intended for testing."
+              echo ""
+            fi
+            echo "Packages:"
+            echo "- macOS ARM64: DMG and ZIP"
+            echo "- macOS x64 (Intel): DMG and ZIP"
+            echo "- Windows x64: NSIS installer"
+            echo "- Linux x64: AppImage, deb, and rpm"
+            echo ""
+            echo "Signing status:"
+            while IFS= read -r status_file; do
+              printf -- '- %s\n' "$(<"$status_file")"
+            done < <(printf '%s\n' "${status_files[@]}" | sort)
+            echo ""
+            echo "Verify downloads with the attached SHA256SUMS file."
+            echo "Unsigned/ad-hoc test builds can trigger Gatekeeper or SmartScreen warnings. Official signing is enabled automatically when the repository signing secrets are configured."
+          } > release-notes.md
+
+          rm "${status_files[@]}"
+
+          (
+            cd release-assets
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 \
+              | sort -z \
+              | xargs -0 sha256sum > SHA256SUMS
+          )
+
+          {
+            echo "### Release assets"
+            echo ""
+            sed 's/^/- `/' release-assets/SHA256SUMS | sed 's/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create or update GitHub Release
+        shell: bash
         env:
-          OPENCODE_VERSION: ${{ needs.version.outputs.version }}
-          OPENCODE_RELEASE: ${{ needs.version.outputs.release }}
-          AUR_KEY: ${{ secrets.AUR_KEY }}
-          GITHUB_TOKEN: ${{ steps.committer.outputs.token }}
-          GH_REPO: ${{ needs.version.outputs.repo }}
-          NPM_CONFIG_PROVENANCE: false
-          LATEST_YML_DIR: /tmp/latest-yml
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.metadata.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+          RELEASE_PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
+              gh release edit "$RELEASE_TAG" \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "unsigned code v$RELEASE_VERSION" \
+                --notes-file release-notes.md \
+                --prerelease
+            else
+              gh release edit "$RELEASE_TAG" \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "unsigned code v$RELEASE_VERSION" \
+                --notes-file release-notes.md \
+                --prerelease=false
+            fi
+          else
+            release_args=(
+              "$RELEASE_TAG"
+              --repo "$GITHUB_REPOSITORY"
+              --target "$GITHUB_SHA"
+              --title "unsigned code v$RELEASE_VERSION"
+              --notes-file release-notes.md
+            )
+            if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
+              release_args+=(--prerelease)
+            fi
+            gh release create "${release_args[@]}"
+          fi
+
+          gh release upload "$RELEASE_TAG" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber

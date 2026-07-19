@@ -19,10 +19,10 @@ body:
       required: false
 
   - type: input
-    id: opencode-version
+    id: unsigned-code-version
     attributes:
-      label: OpenCode version
-      description: What version of OpenCode are you using?
+      label: unsigned code version
+      description: What version of unsigned code are you using?
     validations:
       required: false
 
@@ -39,11 +39,11 @@ body:
       required: false
 
   - type: textarea
-    id: screenshot-or-link
+    id: screenshot-or-logs
     attributes:
-      label: Screenshot and/or share link
-      description: Run `/share` to get a share link, or attach a screenshot
-      placeholder: Paste link or drag and drop screenshot here
+      label: Screenshot or sanitized logs
+      description: Attach a screenshot or sanitized diagnostic excerpt. Remove API keys, tokens, private code, and personal data.
+      placeholder: Drag and drop a screenshot or paste a short sanitized log excerpt
     validations:
       required: false
 

@@ -11,9 +11,7 @@ Closes #
 
 ### What does this PR do?
 
-Please provide a description of the issue, the changes you made to fix it, and why they work. It is expected that you understand why your changes work and if you do not understand why at least say as much so a maintainer knows how much to value the PR.
-
-**If you paste a large clearly AI generated description here your PR may be IGNORED or CLOSED!**
+Describe the user problem, the change, and why the implementation works.
 
 ### How did you verify your code works?
 
@@ -25,5 +23,4 @@ _If this is a UI change, please include a screenshot or recording._
 
 - [ ] I have tested my changes locally
 - [ ] I have not included unrelated changes in this PR
-
-_If you do not follow this template your PR will be automatically rejected._
+- [ ] I have not included API keys, credentials, private code, or personal data in logs and screenshots
