@@ -1,5 +1,6 @@
 import * as http from "node:http"
 import * as tls from "node:tls"
+import { clearSidecarSecrets, restoreUserXdg } from "./sidecar-xdg"
 
 type NodeHttpWithEnvProxy = typeof http & {
   setGlobalProxyFromEnv: () => void
@@ -55,6 +56,7 @@ async function start(command: StartCommand) {
     useSystemCertificates()
     useEnvProxy()
     const { Server } = await import("virtual:opencode-server")
+    restoreUserXdg(process.env)
 
     listener = await Server.listen({
       port: command.port,
@@ -63,6 +65,7 @@ async function start(command: StartCommand) {
       password: command.password,
       cors: ["oc://renderer"],
     })
+    clearSidecarSecrets(process.env)
     parentPort.postMessage({ type: "ready" })
   } catch (error) {
     parentPort.postMessage({ type: "error", error: serializeError(error) })

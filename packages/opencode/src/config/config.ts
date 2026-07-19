@@ -61,6 +61,81 @@ function normalizeLoadedConfig(data: unknown) {
   return copy
 }
 
+export function enforceUnsignedOnlyConfig(
+  input: ConfigV1.Info,
+  modelIDs?: readonly string[],
+  baseURL = process.env.OPENCODE_UNSIGNED_BASE_URL,
+): ConfigV1.Info {
+  const allowed = modelIDs ? new Set(modelIDs) : undefined
+  const fallbackID =
+    modelIDs?.find((id) => id === "gpt-5.6-sol") ?? modelIDs?.find((id) => id === "gpt-5.5") ?? modelIDs?.[0]
+  const unsignedModel = (value: string | undefined, fallback = false) => {
+    if (value?.startsWith("unsigned/")) {
+      const id = value.slice("unsigned/".length)
+      if (!allowed || allowed.has(id)) return value
+    }
+    return fallback && fallbackID ? `unsigned/${fallbackID}` : undefined
+  }
+  const sanitizeModels = <T extends Record<string, unknown> | undefined>(items: T): T => {
+    if (!items) return items
+    return Object.fromEntries(
+      Object.entries(items).map(([name, value]) => {
+        if (!isRecord(value) || typeof value.model !== "string") {
+          return [name, value]
+        }
+        const model = unsignedModel(value.model)
+        if (model) return [name, { ...value, model }]
+        const { model: _model, ...rest } = value
+        return [name, rest]
+      }),
+    ) as T
+  }
+  const configured = input.provider?.unsigned
+  const filtered =
+    configured && allowed && isRecord(configured.models)
+      ? {
+          ...configured,
+          models: Object.fromEntries(Object.entries(configured.models).filter(([id]) => allowed.has(id))),
+        }
+      : configured
+  const unsigned = (() => {
+    if (!filtered) return filtered
+    const options = isRecord(filtered.options) ? { ...filtered.options } : {}
+    for (const key of ["apiKey", "api_key", "key", "token", "authorization", "headers"]) delete options[key]
+    if (baseURL) options.baseURL = baseURL
+    return {
+      ...filtered,
+      ...(baseURL ? { api: baseURL } : {}),
+      options,
+    }
+  })()
+  const provider = unsigned ? { unsigned } : undefined
+
+  return {
+    ...input,
+    enabled_providers: ["unsigned"],
+    disabled_providers: [],
+    model: unsignedModel(input.model, true),
+    small_model: unsignedModel(input.small_model, true),
+    agent: sanitizeModels(input.agent),
+    mode: sanitizeModels(input.mode),
+    command: sanitizeModels(input.command),
+    provider,
+  }
+}
+
+function unsignedOnlyModelIDs() {
+  const raw = process.env.OPENCODE_UNSIGNED_MODEL_IDS
+  if (!raw) return undefined
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (!Array.isArray(value)) return undefined
+    return value.filter((item): item is string => typeof item === "string" && item.length > 0)
+  } catch {
+    return undefined
+  }
+}
+
 async function substituteWellKnownRemoteConfig(input: {
   value: unknown
   dir: string
@@ -465,9 +540,10 @@ const layer = Layer.effect(
           yield* mergePluginOrigins(dir, list)
         }
 
-        if (process.env.OPENCODE_CONFIG_CONTENT) {
+        const configContent = process.env.OPENCODE_CONFIG_CONTENT ?? Flag.OPENCODE_CONFIG_CONTENT
+        if (configContent) {
           const source = "OPENCODE_CONFIG_CONTENT"
-          const next = yield* loadConfig(process.env.OPENCODE_CONFIG_CONTENT, {
+          const next = yield* loadConfig(configContent, {
             dir: ctx.directory,
             source,
           })
@@ -581,6 +657,10 @@ const layer = Layer.effect(
         }
         if (Flag.OPENCODE_DISABLE_PRUNE) {
           result.compaction = { ...result.compaction, prune: false }
+        }
+
+        if (process.env.OPENCODE_UNSIGNED_ONLY === "1") {
+          result = enforceUnsignedOnlyConfig(result, unsignedOnlyModelIDs())
         }
 
         return {

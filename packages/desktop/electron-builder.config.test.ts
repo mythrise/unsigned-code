@@ -1,12 +1,10 @@
 import { expect, test } from "bun:test"
 import type { Configuration } from "electron-builder"
 
-const legacyDesktopEntry = "resources/linux/opencode-desktop.desktop"
-
 const channels = [
-  { channel: "dev", appId: "ai.opencode.desktop.dev" },
-  { channel: "beta", appId: "ai.opencode.desktop.beta" },
-  { channel: "prod", appId: "ai.opencode.desktop" },
+  { channel: "dev", appId: "io.unsigned.desktop.dev" },
+  { channel: "beta", appId: "io.unsigned.desktop.beta" },
+  { channel: "prod", appId: "io.unsigned.desktop" },
 ] as const
 
 for (const channel of channels) {
@@ -24,10 +22,18 @@ for (const channel of channels) {
     expect(config.extraMetadata?.desktopName).toBe(`${channel.appId}.desktop`)
     expect(config.linux?.executableName).toBe(channel.appId)
     expect(config.linux?.desktop?.entry?.StartupWMClass).toBe(channel.appId)
+    if (channel.channel === "dev") expect(config.publish).toBeUndefined()
+    else
+      expect(config.publish).toEqual({
+        provider: "github",
+        owner: "mythrise",
+        repo: "unsigned-code",
+        channel: "latest",
+      })
   })
 }
 
-test("keeps a hidden prod launcher for old Linux pins", async () => {
+test("uses the unsigned product identity for production", async () => {
   const previous = process.env.OPENCODE_CHANNEL
   process.env.OPENCODE_CHANNEL = "prod"
 
@@ -37,12 +43,14 @@ test("keeps a hidden prod launcher for old Linux pins", async () => {
   if (previous === undefined) delete process.env.OPENCODE_CHANNEL
   else process.env.OPENCODE_CHANNEL = previous
 
-  expect(config.deb?.fpm?.[0]).toEndWith(`${legacyDesktopEntry}=/usr/share/applications/opencode-desktop.desktop`)
-  expect(config.rpm?.fpm?.[0]).toEndWith(`${legacyDesktopEntry}=/usr/share/applications/opencode-desktop.desktop`)
-
-  const desktop = await Bun.file(legacyDesktopEntry).text()
-  expect(desktop).toContain("Exec=/opt/OpenCode/ai.opencode.desktop %U")
-  expect(desktop).toContain("Icon=ai.opencode.desktop")
-  expect(desktop).toContain("StartupWMClass=ai.opencode.desktop")
-  expect(desktop).toContain("NoDisplay=true")
+  expect(config.productName).toBe("unsigned code")
+  expect(config.artifactName).toBe("unsigned-code-${os}-${arch}.${ext}")
+  expect(config.protocols).toEqual({ name: "unsigned code", schemes: ["unsigned"] })
+  expect(config.extraResources).toBeUndefined()
+  expect(config.publish).toEqual({
+    provider: "github",
+    owner: "mythrise",
+    repo: "unsigned-code",
+    channel: "latest",
+  })
 })

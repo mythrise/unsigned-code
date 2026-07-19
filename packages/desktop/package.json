@@ -1,13 +1,13 @@
 {
-  "name": "@opencode-ai/desktop",
+  "name": "@unsigned-code/desktop",
   "private": true,
-  "version": "1.18.3",
+  "version": "0.1.0-beta.1",
+  "description": "unsigned 中转站原生 AI 编程桌面端",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://opencode.ai",
+  "homepage": "https://newapi.54-249-214-114.sslip.io",
   "author": {
-    "name": "OpenCode",
-    "email": "hello@opencode.ai"
+    "name": "unsigned"
   },
   "scripts": {
     "typecheck": "tsgo -b",
@@ -16,11 +16,10 @@
     "prebuild": "bun ./scripts/prebuild.ts",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "package": "electron-builder --config electron-builder.config.ts",
-    "package:mac": "electron-builder --mac --config electron-builder.config.ts",
-    "package:win": "electron-builder --win --config electron-builder.config.ts",
-    "package:linux": "electron-builder --linux --config electron-builder.config.ts",
-    "native:build": "bun install --cwd native"
+    "package": "bun run build && electron-builder --config electron-builder.config.ts",
+    "package:mac": "bun run build && electron-builder --mac --config electron-builder.config.ts",
+    "package:win": "bun run build && electron-builder --win --config electron-builder.config.ts",
+    "package:linux": "bun run build && electron-builder --linux --config electron-builder.config.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {

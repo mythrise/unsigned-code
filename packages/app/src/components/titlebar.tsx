@@ -1,4 +1,15 @@
-import { createEffect, createMemo, createResource, createSignal, Match, onMount, Show, Switch, untrack } from "solid-js"
+import {
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+  For,
+  Match,
+  onMount,
+  Show,
+  Switch,
+  untrack,
+} from "solid-js"
 import { createStore } from "solid-js/store"
 import { useLocation, useNavigate, useParams } from "@solidjs/router"
 import { IconButton } from "@opencode-ai/ui/icon-button"
@@ -10,6 +21,7 @@ import { IconButtonV2 } from "@opencode-ai/ui/v2/icon-button-v2"
 import { Icon as IconV2 } from "@opencode-ai/ui/v2/icon"
 import { KeybindV2 } from "@opencode-ai/ui/v2/keybind-v2"
 import { TooltipV2 } from "@opencode-ai/ui/v2/tooltip-v2"
+import { MenuV2 } from "@opencode-ai/ui/v2/menu-v2"
 
 import { LayoutRoute, useLayout } from "@/context/layout"
 import { usePlatform } from "@/context/platform"
@@ -26,6 +38,7 @@ import { useGlobal } from "@/context/global"
 import { ServerConnection, useServer } from "@/context/server"
 import { tabKey, useTabs } from "@/context/tabs"
 import type { PromptSession } from "@/context/prompt"
+import { openUnsignedResource } from "@/utils/unsigned-navigation"
 import "./titlebar.css"
 import { newTabTooltipKeybind } from "./command-tooltip-keybind"
 
@@ -54,6 +67,14 @@ const legacyTitlebarHeight = 40
 const v2TitlebarHeight = 36
 const minTitlebarZoom = 0.25
 const windowsControlsBaseWidth = 138 // 3 native Windows caption buttons at 46px each.
+const unsignedResources = [
+  { section: "models", label: "模型广场" },
+  { section: "console", label: "控制台" },
+  { section: "docs", label: "文档" },
+  { section: "agents", label: "Agent 集群" },
+  { section: "keys", label: "API Key 管理" },
+  { section: "skins", label: "皮肤" },
+] as const
 
 export type TitlebarUpdate = {
   version: () => string | undefined
@@ -105,6 +126,9 @@ export function Titlebar(props: { update?: TitlebarUpdate }) {
   })
 
   const path = () => `${location.pathname}${location.search}${location.hash}`
+  const openUnsigned = (section: (typeof unsignedResources)[number]["section"]) => {
+    openUnsignedResource(navigate, location, section)
+  }
   const creating = createMemo(() => {
     const route = layout.route()
     if (route.type === "draft" || route.type === "dir-new-sesssion") return true
@@ -488,6 +512,35 @@ export function Titlebar(props: { update?: TitlebarUpdate }) {
                     aria-pressed={layout.route().type === "home"}
                   />
                 </TooltipV2>
+                <Show when={!!platform.openUnsignedPage}>
+                  <MenuV2 gutter={6} modal={false} placement="bottom-start">
+                    <MenuV2.Trigger
+                      as={IconButtonV2}
+                      type="button"
+                      variant="ghost-muted"
+                      size="large"
+                      class="!w-9 shrink-0"
+                      icon={<IconV2 name="models" />}
+                      state={location.pathname.startsWith("/unsigned") ? "pressed" : undefined}
+                      aria-label="unsigned 资源"
+                      aria-pressed={location.pathname.startsWith("/unsigned")}
+                    />
+                    <MenuV2.Portal>
+                      <MenuV2.Content>
+                        <MenuV2.Group>
+                          <MenuV2.GroupLabel>unsigned 资源</MenuV2.GroupLabel>
+                          <For each={unsignedResources}>
+                            {(resource) => (
+                              <MenuV2.Item onSelect={() => openUnsigned(resource.section)}>
+                                {resource.label}
+                              </MenuV2.Item>
+                            )}
+                          </For>
+                        </MenuV2.Group>
+                      </MenuV2.Content>
+                    </MenuV2.Portal>
+                  </MenuV2>
+                </Show>
 
                 <TitlebarTabStrip
                   tabs={tabsStore}

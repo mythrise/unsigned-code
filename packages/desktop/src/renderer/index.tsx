@@ -12,7 +12,6 @@ import {
   PlatformProvider,
   ServerConnection,
   useCommand,
-  useWslServers,
 } from "@opencode-ai/app"
 import type { UpdaterState } from "@opencode-ai/app/updater"
 import * as Sentry from "@sentry/solid"
@@ -25,10 +24,10 @@ import { initI18n, t } from "./i18n"
 import { initializationData, initializationReady } from "./initialization"
 import { DesktopFirstLaunchOnboarding } from "./onboarding"
 import { resetZoom, setPinchZoomEnabled, webviewZoom, zoomIn, zoomOut } from "./webview-zoom"
-import { availableStartupServer, readyWslConnections } from "./wsl/connections"
 import "./styles.css"
 import { Splash } from "@opencode-ai/ui/logo"
 import { useTheme } from "@opencode-ai/ui/theme/context"
+import { resolveDesktopLastActiveUrl, shouldPersistDesktopRoute } from "./desktop-route-state"
 
 const root = document.getElementById("root")
 if (import.meta.env.DEV && !(root instanceof HTMLElement)) {
@@ -63,7 +62,7 @@ void initI18n()
 const [updaterState, setUpdaterState] = createSignal<UpdaterState>({ status: "disabled" })
 void window.api.updater.subscribe(setUpdaterState)
 
-const deepLinkEvent = "opencode:deep-link"
+const deepLinkEvent = "unsigned:deep-link"
 
 type DesktopWindowState = {
   id?: string
@@ -90,13 +89,14 @@ function getLastActiveUrl(windowID: string) {
   if (typeof localStorage !== "object") return "/"
   try {
     const value = localStorage.getItem(windowLastActiveUrlKey(windowID))
-    if (value?.startsWith("/") && !value.startsWith("//")) return value
+    return resolveDesktopLastActiveUrl(value)
   } catch {}
   return "/"
 }
 
 function setLastActiveUrl(windowID: string, value: string) {
   if (typeof localStorage !== "object") return
+  if (!shouldPersistDesktopRoute(value)) return
   try {
     localStorage.setItem(windowLastActiveUrlKey(windowID), value)
   } catch {}
@@ -163,7 +163,7 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     }
   })()
 
-  const wslServersApi = os === "windows" ? window.api.wslServers : undefined
+  const wslServersApi = undefined
 
   return {
     platform: "desktop",
@@ -211,6 +211,33 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     openLink(url: string) {
       window.api.openLink(url)
     },
+    openUnsignedPage(page) {
+      return window.api.openUnsignedPage(page)
+    },
+    unsignedAccountState() {
+      return window.api.unsignedAccountState()
+    },
+    unsignedAccountRefresh() {
+      return window.api.unsignedAccountRefresh()
+    },
+    unsignedExternalKeyCreate(input) {
+      return window.api.unsignedExternalKeyCreate(input)
+    },
+    unsignedExternalKeyUpdate(id, input) {
+      return window.api.unsignedExternalKeyUpdate(id, input)
+    },
+    unsignedExternalKeyDelete(id) {
+      return window.api.unsignedExternalKeyDelete(id)
+    },
+    unsignedExternalKeyReveal(id) {
+      return window.api.unsignedExternalKeyReveal(id)
+    },
+    getProxyPort() {
+      return window.api.getProxyPort()
+    },
+    setProxyPort(port) {
+      return window.api.setProxyPort(port)
+    },
     async openPath(path: string, app?: string) {
       if (os === "windows") {
         const resolvedApp = app ? await window.api.resolveAppPath(app).catch(() => null) : null
@@ -255,7 +282,7 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
 
       const notification = new Notification(title, {
         body: description ?? "",
-        icon: "https://opencode.ai/favicon-96x96-v3.png",
+        icon: new URL("./assets/unsigned-logo-mark.png", window.location.href).href,
       })
       notification.onclick = () => {
         void window.api.showWindow()
@@ -268,16 +295,6 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     fetch: (input, init) => {
       if (input instanceof Request) return fetch(input)
       return fetch(input, init)
-    },
-
-    getDefaultServer: async () => {
-      const url = await window.api.getDefaultServerUrl().catch(() => null)
-      if (!url) return null
-      return ServerConnection.Key.make(url)
-    },
-
-    setDefaultServer: async (url: string | null) => {
-      await window.api.setDefaultServerUrl(url)
     },
 
     wslServers: wslServersApi,
@@ -348,7 +365,6 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
   // Fetch sidecar credentials (available immediately, before health check)
   const [sidecar] = createResource(() => window.api.awaitInitialization())
 
-  const [defaultServer] = createResource(() => platform.getDefaultServer?.())
   const [locale] = createResource(loadLocale)
   const router = (props: BaseRouterProps) => (
     <DesktopMemoryRouter {...props} windowID={platform.windowID ?? "browser"} />
@@ -382,11 +398,7 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
   }
 
   function App() {
-    const wslServers = useWslServers()
-    const ready = createMemo(
-      () =>
-        !defaultServer.loading && !sidecar.loading && !windowCount.loading && !locale.loading && !wslServers.isLoading,
-    )
+    const ready = createMemo(() => !sidecar.loading && !windowCount.loading && !locale.loading)
     const servers = createMemo(() => {
       const data = initializationData(sidecar)
       const list: ServerConnection.Any[] = []
@@ -402,32 +414,24 @@ function DesktopRoot(props: { windowState: DesktopWindowState }) {
           },
         })
       }
-      list.push(...readyWslConnections(wslServers.data))
       return list
     })
-    const effectiveDefaultServer = createMemo(() =>
-      ServerConnection.Key.make(availableStartupServer(defaultServer.latest, wslServers.data)),
-    )
     return (
       <Show when={ready()} fallback={<LoadingSplash />}>
-        <Show when={effectiveDefaultServer()} keyed>
-          {(key) => (
-            <AppInterface
-              defaultServer={key}
-              servers={servers()}
-              router={router}
-              startup={onboarding.promise}
-              serverScoped={
-                <DesktopFirstLaunchOnboarding
-                  initialUrl={getLastActiveUrl(platform.windowID ?? "browser")}
-                  onLoaded={onboarding.resolve}
-                />
-              }
-            >
-              <Inner />
-            </AppInterface>
-          )}
-        </Show>
+        <AppInterface
+          defaultServer={ServerConnection.Key.make("sidecar")}
+          servers={servers()}
+          router={router}
+          startup={onboarding.promise}
+          serverScoped={
+            <DesktopFirstLaunchOnboarding
+              initialUrl={getLastActiveUrl(platform.windowID ?? "browser")}
+              onLoaded={onboarding.resolve}
+            />
+          }
+        >
+          <Inner />
+        </AppInterface>
       </Show>
     )
   }

@@ -29,6 +29,47 @@ const CapabilitiesResponse = Schema.Struct({
   backgroundSubagents: Schema.Boolean,
 }).annotate({ identifier: "ExperimentalCapabilities" })
 
+// Keep the request bounded before the HTTP handler allocates or forwards a
+// reference image. The renderer uses the same 4 MiB data-URL budget, so this
+// bound also prevents an untrusted local caller from posting an unbounded
+// JSON string to the sidecar.
+export const UNSIGNED_SKIN_MAX_PROMPT_LENGTH = 4_000
+export const UNSIGNED_SKIN_MAX_REFERENCE_BASE64_LENGTH = 4 * 1024 * 1024
+
+const UnsignedSkinPrompt = Schema.String.check(
+  Schema.isMinLength(4),
+  Schema.isMaxLength(UNSIGNED_SKIN_MAX_PROMPT_LENGTH),
+)
+
+const UnsignedSkinReferenceBase64 = Schema.String.check(
+  Schema.isMinLength(2),
+  Schema.isMaxLength(UNSIGNED_SKIN_MAX_REFERENCE_BASE64_LENGTH),
+  // Accept padded and unpadded RFC 4648 base64, but reject misplaced or
+  // excessive padding before the request reaches the image SDK.
+  Schema.isPattern(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}(?:==)?|[A-Za-z0-9+/]{3}=?){0,1}$/),
+)
+
+const UnsignedSkinReferenceImage = Schema.Struct({
+  mediaType: Schema.Union([
+    Schema.Literal("image/png"),
+    Schema.Literal("image/jpeg"),
+    Schema.Literal("image/jpg"),
+    Schema.Literal("image/webp"),
+  ]),
+  base64: UnsignedSkinReferenceBase64,
+}).annotate({ identifier: "UnsignedSkinReferenceImage" })
+
+export const UnsignedSkinGenerateInput = Schema.Struct({
+  prompt: UnsignedSkinPrompt,
+  referenceImage: Schema.optional(UnsignedSkinReferenceImage),
+}).annotate({ identifier: "UnsignedSkinGenerateInput" })
+
+const UnsignedSkinGenerateResponse = Schema.Struct({
+  dataUrl: Schema.String,
+  model: Schema.String,
+  mediaType: Schema.String,
+}).annotate({ identifier: "UnsignedSkinGenerateResponse" })
+
 const ConsoleOrgOption = Schema.Struct({
   accountID: Schema.String,
   accountEmail: Schema.String,
@@ -89,6 +130,7 @@ export const SessionListQuery = Schema.Struct({
 
 export const ExperimentalPaths = {
   capabilities: "/experimental/capabilities",
+  unsignedSkin: "/experimental/unsigned/skin",
   console: "/experimental/console",
   consoleOrgs: "/experimental/console/orgs",
   consoleSwitch: "/experimental/console/switch",
@@ -113,6 +155,18 @@ export const ExperimentalApi = HttpApi.make("experimental")
             identifier: "experimental.capabilities.get",
             summary: "Get experimental capabilities",
             description: "Get experimental features enabled on the OpenCode server.",
+          }),
+        ),
+        HttpApiEndpoint.post("unsignedSkin", ExperimentalPaths.unsignedSkin, {
+          query: WorkspaceRoutingQuery,
+          payload: UnsignedSkinGenerateInput,
+          success: described(UnsignedSkinGenerateResponse, "Generated unsigned skin image"),
+          error: HttpApiError.BadRequest,
+        }).annotateMerge(
+          OpenApi.annotations({
+            identifier: "experimental.unsignedSkin.generate",
+            summary: "Generate an unsigned code skin",
+            description: "Generate a skin background through the connected unsigned image model.",
           }),
         ),
         HttpApiEndpoint.get("console", ExperimentalPaths.console, {

@@ -14,6 +14,7 @@ import { normalizePromptHistoryEntry, promptLength, type PromptHistoryComment } 
 import { createPersistedPromptInputHistory } from "@/components/prompt-input/history-store"
 import { promptDesignPlaceholder, promptPlaceholder } from "@/components/prompt-input/placeholder"
 import { createPromptSubmit } from "@/components/prompt-input/submit"
+import { UnsignedAgentClusterShortcuts } from "@/components/unsigned-agent-cluster-shortcuts"
 import { selectionFromLines, type SelectedLineRange, useFile } from "@/context/file"
 import { useComments } from "@/context/comments"
 import { useCommand } from "@/context/command"
@@ -43,6 +44,7 @@ export type PromptInputV2ComposerProps = {
 export type PromptInputV2ControllerProps = Omit<PromptInputProps, "class" | "edit" | "onEditLoaded" | "submission">
 export type PromptInputV2ComposerController = PromptInputV2Interaction & {
   readonly model: PromptInputProps["controls"]["model"]
+  readonly agents: PromptInputProps["controls"]["agents"]
 }
 
 export function PromptInputV2Composer(props: PromptInputV2ComposerProps) {
@@ -74,6 +76,7 @@ export function PromptInputV2Composer(props: PromptInputV2ComposerProps) {
           />
         }
       />
+      <UnsignedAgentClusterShortcuts agents={props.controller.agents} restoreFocus={props.controller.restoreFocus} />
     </div>
   )
 }
@@ -465,6 +468,7 @@ export function usePromptInputV2Controller(props: PromptInputV2ControllerProps):
     },
   })
   Object.defineProperty(controller, "model", { get: () => props.controls.model })
+  Object.defineProperty(controller, "agents", { get: () => props.controls.agents })
   return controller as PromptInputV2ComposerController
 }
 

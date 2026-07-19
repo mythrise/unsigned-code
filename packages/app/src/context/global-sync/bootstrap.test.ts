@@ -47,6 +47,63 @@ function directoryState() {
 }
 
 describe("bootstrapDirectory", () => {
+  test("refreshes agents instead of reusing a cached list after config changes", async () => {
+    const [store, setStore] = directoryState()
+    const queryClient = new QueryClient()
+    let calls = 0
+    const client = {
+      app: {
+        agents: async () => {
+          calls += 1
+          return {
+            data:
+              calls === 1
+                ? [{ name: "build", mode: "primary" as const }]
+                : [
+                    { name: "build", mode: "primary" as const },
+                    { name: "cluster／协调", mode: "primary" as const },
+                  ],
+          }
+        },
+      },
+      config: { get: async () => ({ data: {} }) },
+      session: { status: async () => ({ data: {} }) },
+      vcs: { get: async () => ({ data: undefined }) },
+      permission: { list: async () => ({ data: [] }) },
+      question: { list: async () => ({ data: [] }) },
+      v2: { reference: { list: async () => ({ data: { data: [] } }) } },
+      provider: { list: async () => ({ data: { all: [], connected: [], default: {} } }) },
+    } as unknown as OpencodeClient
+
+    const input = {
+      directory: "/project",
+      scope: ServerScope.local,
+      mcp: false,
+      global: {
+        config: {} satisfies Config,
+        path: { state: "", config: "", worktree: "/project", directory: "/project", home: "/home" },
+        project: [{ id: "project", worktree: "/project" } as Project],
+        provider,
+      },
+      sdk: client,
+      store,
+      setStore,
+      vcsCache: { setStore() {} } as unknown as VcsCache,
+      loadSessions() {},
+      translate: (key: string) => key,
+      queryClient,
+    }
+
+    await bootstrapDirectory(input)
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(store.agent.map((item) => item.name)).toEqual(["build"])
+
+    await bootstrapDirectory(input)
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    expect(calls).toBe(2)
+    expect(store.agent.map((item) => item.name)).toEqual(["build", "cluster／协调"])
+  })
+
   test("marks a loading directory partial during bootstrap and complete after success", async () => {
     const mcpReads: string[] = []
     const [store, setStore] = directoryState()

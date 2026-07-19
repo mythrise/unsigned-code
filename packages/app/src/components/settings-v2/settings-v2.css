@@ -109,7 +109,13 @@
 }
 
 @media (min-width: 640px) {
-  [data-component="settings-v2-row"] {
+  [data-component="settings-v2-row"]:not([data-wide-control]) {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (min-width: 768px) {
+  [data-component="settings-v2-row"][data-wide-control] {
     flex-wrap: nowrap;
   }
 }
@@ -153,7 +159,14 @@
 }
 
 @media (min-width: 640px) {
-  [data-slot="settings-v2-row-control"] {
+  [data-component="settings-v2-row"]:not([data-wide-control]) [data-slot="settings-v2-row-control"] {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  [data-component="settings-v2-row"][data-wide-control] [data-slot="settings-v2-row-control"] {
     width: auto;
     flex-shrink: 0;
   }

@@ -6,6 +6,7 @@ import type { IpcMainEvent, IpcMainInvokeEvent } from "electron"
 import type { DesktopMenuAction } from "@opencode-ai/app/desktop-menu"
 
 import type { FatalRendererError, ServerReadyData, TitlebarTheme } from "../preload/types"
+import { authorizeOpenLink, resolveRendererDevUrl } from "./navigation-policy"
 import { runDesktopMenuAction } from "./desktop-menu-actions"
 import { setForceFocus } from "./debug"
 import { assertAttachmentBudget, createPickedFileAuthorizations } from "./attachment-picker"
@@ -13,6 +14,9 @@ import { getStore, removeStoreFileIfEmpty } from "./store"
 import { getPinchZoomEnabled, getWindowID, setPinchZoomEnabled, setTitlebar, updateTitlebar } from "./windows"
 import type { UpdaterController } from "./updater-controller"
 import { createUpdaterSubscriptions } from "./updater-subscriptions"
+import { openUnsignedWindow } from "./unsigned-window"
+import { isUnsignedPage } from "./unsigned-window-policy"
+import type { UnsignedAccountState, UnsignedTokenMutationInput } from "../shared/unsigned-account"
 
 const pickerFilters = (ext?: string[]) => {
   if (!ext || ext.length === 0) return undefined
@@ -28,6 +32,8 @@ type Deps = {
   consumeInitialDeepLinks: () => Promise<string[]> | string[]
   getDefaultServerUrl: () => Promise<string | null> | string | null
   setDefaultServerUrl: (url: string | null) => Promise<void> | void
+  getProxyPort: () => Promise<number | null> | number | null
+  setProxyPort: (port: number | null) => Promise<number | null> | number | null
   isFirstLaunchOnboardingPending: () => Promise<boolean> | boolean
   finishFirstLaunchOnboarding: (createDefaultProject: boolean) => Promise<string | null> | string | null
   isOldLayoutEligible: () => Promise<boolean> | boolean
@@ -41,6 +47,14 @@ type Deps = {
   setBackgroundColor: (color: string) => void
   exportDebugLogs: () => Promise<string>
   recordFatalRendererError: (error: FatalRendererError) => Promise<void> | void
+  unsignedAccount: {
+    state: () => UnsignedAccountState
+    refresh: () => Promise<UnsignedAccountState>
+    create: (input: UnsignedTokenMutationInput) => Promise<UnsignedAccountState>
+    update: (id: number, input: UnsignedTokenMutationInput) => Promise<UnsignedAccountState>
+    delete: (id: number) => Promise<UnsignedAccountState>
+    reveal: (id: number) => Promise<string>
+  }
 }
 
 export function registerIpcHandlers(deps: Deps) {
@@ -54,6 +68,8 @@ export function registerIpcHandlers(deps: Deps) {
   ipcMain.handle("set-default-server-url", (_event: IpcMainInvokeEvent, url: string | null) =>
     deps.setDefaultServerUrl(url),
   )
+  ipcMain.handle("get-proxy-port", () => deps.getProxyPort())
+  ipcMain.handle("set-proxy-port", (_event: IpcMainInvokeEvent, port: number | null) => deps.setProxyPort(port))
   ipcMain.handle("is-first-launch-onboarding-pending", () => deps.isFirstLaunchOnboardingPending())
   ipcMain.handle("finish-first-launch-onboarding", (_event: IpcMainInvokeEvent, createDefaultProject: boolean) =>
     deps.finishFirstLaunchOnboarding(createDefaultProject),
@@ -177,8 +193,45 @@ export function registerIpcHandlers(deps: Deps) {
     },
   )
 
-  ipcMain.on("open-link", (_event: IpcMainEvent, url: string) => {
+  ipcMain.on("open-link", (event: IpcMainEvent, value: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const senderFrame = event.senderFrame
+    const url = authorizeOpenLink(
+      {
+        target: value,
+        frameUrl: senderFrame?.url,
+        isMainFrame: Boolean(senderFrame && senderFrame.frameTreeNodeId === event.sender.mainFrame.frameTreeNodeId),
+        hasRegisteredWindow: Boolean(win && getWindowID(win)),
+      },
+      resolveRendererDevUrl(app.isPackaged),
+    )
+    if (!url) return
     void shell.openExternal(url)
+  })
+
+  ipcMain.handle("open-unsigned-page", (_event: IpcMainInvokeEvent, page: unknown) => {
+    if (!isUnsignedPage(page)) throw new Error("Invalid unsigned page")
+    openUnsignedWindow(page, () => void deps.unsignedAccount.refresh())
+  })
+  ipcMain.handle("unsigned-account-state", () => deps.unsignedAccount.refresh())
+  ipcMain.handle("unsigned-account-refresh", () => deps.unsignedAccount.refresh())
+  ipcMain.handle("unsigned-external-key-create", (_event: IpcMainInvokeEvent, input: UnsignedTokenMutationInput) =>
+    deps.unsignedAccount.create(input),
+  )
+  ipcMain.handle(
+    "unsigned-external-key-update",
+    (_event: IpcMainInvokeEvent, id: number, input: UnsignedTokenMutationInput) => {
+      assertTokenID(id)
+      return deps.unsignedAccount.update(id, input)
+    },
+  )
+  ipcMain.handle("unsigned-external-key-delete", (_event: IpcMainInvokeEvent, id: number) => {
+    assertTokenID(id)
+    return deps.unsignedAccount.delete(id)
+  })
+  ipcMain.handle("unsigned-external-key-reveal", (_event: IpcMainInvokeEvent, id: number) => {
+    assertTokenID(id)
+    return deps.unsignedAccount.reveal(id)
   })
 
   ipcMain.handle("open-path", async (_event: IpcMainInvokeEvent, path: string, app?: string) => {
@@ -263,6 +316,10 @@ export function registerIpcHandlers(deps: Deps) {
       relaunch: deps.relaunch,
     })
   })
+}
+
+function assertTokenID(id: number) {
+  if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid API Key ID")
 }
 
 export function sendMenuCommand(win: BrowserWindow, id: string) {

@@ -1,4 +1,5 @@
 import type {
+  Agent,
   Config,
   McpResource,
   OpencodeClient,
@@ -9,7 +10,7 @@ import type {
 import { showToast } from "@/utils/toast"
 import { getFilename } from "@opencode-ai/core/util/path"
 import { type Accessor, batch, createMemo, getOwner, onCleanup, onMount, untrack } from "solid-js"
-import { createStore, produce, reconcile } from "solid-js/store"
+import { createStore, produce, reconcile, unwrap } from "solid-js/store"
 import { useLanguage } from "@/context/language"
 import type { InitError } from "../pages/error"
 import { ServerSDK } from "./server-sdk"
@@ -47,6 +48,32 @@ import { createHomeSessionIndexCache } from "./global-sync/home-session-index"
 import { persisted } from "@/utils/persist"
 import { toggleMcp } from "./global-sync/mcp"
 import { createServerSession } from "./server-session"
+
+/**
+ * Apply a freshly fetched agent list only while the child store that started
+ * the request is still current. Global config updates dispose and recreate
+ * sidecar instances, so an older request must never write into a replacement
+ * directory store.
+ */
+export async function refreshAgentStore(input: {
+  fetch: () => Promise<Agent[]>
+  isCurrent: () => boolean
+  set: (agents: Agent[]) => void
+}) {
+  const agents = await input.fetch()
+  if (!input.isCurrent()) return false
+  input.set(agents)
+  return true
+}
+
+export function updateGlobalConfigField(config: Config | undefined, key: keyof Config, next: unknown): Config {
+  const current = config ?? {}
+  const value = typeof next === "function" ? (next as (previous: unknown) => unknown)(current[key]) : next
+  const result = { ...current } as Record<keyof Config, unknown>
+  if (value === undefined) delete result[key]
+  else result[key] = unwrap(value)
+  return result as Config
+}
 
 type GlobalStore = {
   ready: boolean
@@ -200,6 +227,12 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
       setProjects(input[1] as Project[] | ((draft: Project[]) => Project[]))
       return input[1]
     }
+    if (input[0] === "config" && typeof input[1] === "string" && input.length === 3) {
+      queryClient.setQueryData<Config>(queryOptionsApi.globalConfig().queryKey, (current) =>
+        updateGlobalConfigField(current, input[1] as keyof Config, input[2]),
+      )
+      return input[2]
+    }
     return (setGlobalStore as (...args: unknown[]) => unknown)(...input)
   }) as typeof setGlobalStore
 
@@ -211,6 +244,30 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
     bootstrap: () => queryClient.fetchQuery({ queryKey: [serverSDK.scope, "bootstrap"] }),
     bootstrapInstance,
   })
+
+  // A global config mutation disposes instance runtimes asynchronously. The
+  // HTTP response can therefore arrive before the `global.disposed` event (or
+  // before the event stream is connected). Schedule an explicit directory
+  // bootstrap after the mutation settles so active workspaces cannot keep a
+  // cached pre-mutation agent list forever.
+  let configRefreshTimer: ReturnType<typeof setTimeout> | undefined
+  const scheduleConfigRefresh = () => {
+    if (configRefreshTimer) clearTimeout(configRefreshTimer)
+    const run = () => {
+      configRefreshTimer = undefined
+      // `onSuccess` runs while the mutation is still marked as pending in
+      // TanStack Query. Keep the refresh queued until that pause is lifted.
+      if (paused()) {
+        configRefreshTimer = setTimeout(run, 50)
+        return
+      }
+      for (const directory of Object.keys(children.children)) {
+        if (!children.active(directory)) continue
+        queue.push(directory)
+      }
+    }
+    configRefreshTimer = setTimeout(run, 50)
+  }
 
   const session = createServerSession(serverSDK.client)
 
@@ -361,6 +418,10 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
         queryClient,
         session,
       })
+      // Keep a final fetch after bootstrap because a config update can replace
+      // the runtime Agent registry while the other directory requests are in
+      // flight.
+      await refreshAgentsFor(directory)
     })
 
     booting.set(key, promise)
@@ -369,6 +430,31 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
       children.unpin(key)
     })
     return promise
+  }
+
+  async function refreshAgentsFor(directory: string) {
+    const key = directoryKey(directory)
+    if (!key) return
+    const current = children.children[key]
+    if (!current) return
+
+    try {
+      await refreshAgentStore({
+        fetch: () => queryClient.fetchQuery(queryOptionsApi.agents(key)),
+        isCurrent: () => children.children[key] === current,
+        set: (agents) => current[1]("agent", agents),
+      })
+    } catch (error) {
+      // Keep the last known list usable and let the next bootstrap retry. A
+      // failed refresh must not turn a successful config save into an error.
+      void queryClient.invalidateQueries({ queryKey: [serverSDK.scope, key, "agents"] })
+      console.warn("Failed to refresh agents", error)
+    }
+  }
+
+  async function refreshAgents(directory?: string) {
+    const targets = directory ? [directory] : Object.keys(children.children).filter((item) => children.active(item))
+    await Promise.all(targets.map((item) => refreshAgentsFor(item)))
   }
 
   const unsub = serverSDK.event.listen((e) => {
@@ -433,6 +519,7 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
   onCleanup(unsub)
   onCleanup(() => {
     queue.dispose()
+    if (configRefreshTimer) clearTimeout(configRefreshTimer)
   })
   onCleanup(() => {
     for (const directory of Object.keys(children.children)) {
@@ -469,8 +556,23 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
 
   const updateConfigMutation = useMutation(() => ({
     mutationFn: (config: Config) => serverSDK.client.global.config.update({ config }),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       bootstrap.refetch()
+      const agentConfigChanged =
+        variables.agent !== undefined ||
+        variables.default_agent !== undefined ||
+        variables.mode !== undefined ||
+        variables.permission !== undefined
+      // Agent config is global, while the list endpoint is directory-scoped.
+      // Mark cached responses stale before the scheduled bootstrap. Keep the
+      // last list visible while the new runtime starts; bootstrap uses
+      // fetchQuery, so it will still replace this snapshot with fresh data.
+      if (agentConfigChanged) {
+        void queryClient.invalidateQueries({
+          predicate: (query) => query.queryKey[0] === serverSDK.scope && query.queryKey[2] === "agents",
+        })
+        scheduleConfigRefresh()
+      }
       // Invalidate all provider queries so newly configured custom providers
       // appear immediately in the available provider list across all directories.
       queryClient.invalidateQueries({ queryKey: [serverSDK.scope, null, "providers"] })
@@ -495,6 +597,7 @@ export function createServerSyncContextInner(serverSDK: ServerSDK) {
     queryOptions: queryOptionsApi,
     // bootstrap,
     updateConfig: updateConfigMutation.mutateAsync,
+    refreshAgents,
     project: projectApi,
     session,
     homeSessions,

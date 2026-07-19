@@ -4,10 +4,12 @@ import { useParams } from "@solidjs/router"
 import { batch, createEffect, createMemo, startTransition } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useModels } from "@/context/models"
+import { usePlatform } from "@/context/platform"
 import { useSettings } from "@/context/settings"
+import { useServerSync } from "@/context/server-sync"
 import { useProviders } from "@/hooks/use-providers"
 import { Persist, persisted } from "@/utils/persist"
-import { hasCustomAgent, resolveAgent } from "./local-agent"
+import { resolveAgent, shouldShowAgentSelector } from "./local-agent"
 import { cycleModelVariant, getConfiguredAgentVariant, resolveModelVariant } from "./model-variant"
 import { useSDK } from "./sdk"
 import { useSync } from "./sync"
@@ -62,13 +64,34 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     const sdk = useSDK()
     const sync = useSync()
     const serverSDK = useServerSDK()
+    const serverSync = useServerSync()
+    const platform = usePlatform()
     const providers = useProviders(() => sdk().directory)
     const models = useModels()
     const settings = useSettings()
 
     const id = createMemo(() => params.id || undefined)
     const list = createMemo(() => sync().data.agent.filter((item) => item.mode !== "subagent" && !item.hidden))
-    const agentsVisible = createMemo(() => settings.visibility.customAgents() || hasCustomAgent(list()))
+    const unsignedProvider = createMemo(() => {
+      // The directory provider catalog is intentionally empty while the
+      // instance is booting. Check the global catalog as well so the unsigned
+      // selector is discoverable during first launch and on a fresh project.
+      // The desktop build exposes openUnsignedPage only on the unsigned
+      // product, so it is also a stable product-level signal that does not
+      // depend on provider bootstrap timing.
+      return (
+        (platform.platform === "desktop" && !!platform.openUnsignedPage) ||
+        providers.all().has("unsigned") ||
+        serverSync().data.provider.all.has("unsigned")
+      )
+    })
+    const agentsVisible = createMemo(() =>
+      shouldShowAgentSelector({
+        showCustomAgents: settings.visibility.customAgents(),
+        unsignedProvider: unsignedProvider(),
+        agents: list(),
+      }),
+    )
     const connected = createMemo(() => new Set(providers.connected().map((item) => item.id)))
 
     const [saved, setSaved, , savedReady] = persisted(
@@ -151,7 +174,9 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     const configuredModel = () => {
       const configured = sync().data.config.model
       if (!configured) return
-      const [providerID, modelID] = configured.split("/")
+      const [providerID, ...modelParts] = configured.split("/")
+      const modelID = modelParts.join("/")
+      if (!providerID || !modelID) return
       const model = { providerID, modelID }
       if (validModel(model)) return model
     }

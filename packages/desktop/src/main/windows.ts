@@ -4,11 +4,20 @@ import type { DesktopTheme } from "@opencode-ai/ui/theme/types"
 import oc2ThemeJson from "../../../ui/src/theme/themes/oc-2.json"
 import { randomUUID } from "node:crypto"
 import { rmSync } from "node:fs"
-import { app, BrowserWindow, dialog, net, nativeImage, nativeTheme, protocol } from "electron"
+import { app, BrowserWindow, dialog, net, nativeImage, nativeTheme, protocol, shell } from "electron"
 import { dirname, isAbsolute, join, relative, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import type { TitlebarTheme } from "../preload/types"
 import { exportDebugLogs, write as writeLog } from "./logging"
+import { safeErrorForLog, safeTextForLog, safeUrlForLog } from "./log-redaction"
+import {
+  RENDERER_HOST,
+  RENDERER_PROTOCOL,
+  classifyRendererNavigation,
+  isTrustedRendererHtmlUrl,
+  isTrustedRendererUrl,
+  resolveRendererDevUrl,
+} from "./navigation-policy"
 import { getStore, removeStoreFile } from "./store"
 import { PINCH_ZOOM_ENABLED_KEY, WINDOW_IDS_KEY } from "./store-keys"
 import { createUnresponsiveSampler } from "./unresponsive"
@@ -17,8 +26,6 @@ import { safeWindowURL } from "./window-state"
 
 const root = dirname(fileURLToPath(import.meta.url))
 const rendererRoot = join(root, "../renderer")
-const rendererProtocol = "oc"
-const rendererHost = "renderer"
 const clipboardWritePermission = "clipboard-sanitized-write"
 const notificationPermission = "notifications"
 const rendererPermissions = new Set([clipboardWritePermission, notificationPermission])
@@ -32,7 +39,7 @@ const jsCallStacksDocumentPolicy = "include-js-call-stacks-in-crash-reports"
 
 protocol.registerSchemesAsPrivileged([
   {
-    scheme: rendererProtocol,
+    scheme: RENDERER_PROTOCOL,
     privileges: {
       secure: true,
       standard: true,
@@ -178,7 +185,7 @@ export function createMainWindow(id: string = randomUUID()) {
     height: state.height,
     show: false,
     autoHideMenuBar: true,
-    title: "OpenCode",
+    title: "unsigned code",
     icon: iconPath(),
     backgroundColor: backgroundColor ?? defaultBackgroundColor(),
     ...(process.platform === "darwin"
@@ -203,6 +210,7 @@ export function createMainWindow(id: string = randomUUID()) {
   })
 
   allowRendererPermissions(win)
+  wireMainWindowNavigation(win)
   wireWindowRecovery(win, id)
 
   win.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
@@ -251,19 +259,19 @@ function windowDataFile(id: string) {
 }
 
 export function registerRendererProtocol() {
-  if (protocol.isProtocolHandled(rendererProtocol)) return
+  if (protocol.isProtocolHandled(RENDERER_PROTOCOL)) return
 
-  protocol.handle(rendererProtocol, async (request) => {
+  protocol.handle(RENDERER_PROTOCOL, async (request) => {
     const url = new URL(request.url)
-    if (url.host !== rendererHost) {
-      writeLog("protocol", "rejected host", { url: request.url }, "warn")
+    if (url.host !== RENDERER_HOST) {
+      writeLog("protocol", "rejected host", { url: safeUrlForLog(request.url) }, "warn")
       return new Response("Not found", { status: 404 })
     }
 
     const file = resolve(rendererRoot, `.${decodeURIComponent(url.pathname)}`)
     const rel = relative(rendererRoot, file)
     if (rel.startsWith("..") || isAbsolute(rel)) {
-      writeLog("protocol", "rejected path", { url: request.url, file }, "warn")
+      writeLog("protocol", "rejected path", { url: safeUrlForLog(request.url), file }, "warn")
       return new Response("Not found", { status: 404 })
     }
 
@@ -277,7 +285,7 @@ export function registerRendererProtocol() {
           "protocol",
           "fetch failed",
           {
-            url: request.url,
+            url: safeUrlForLog(request.url),
             file,
             status: response.status,
             statusText: response.statusText,
@@ -287,21 +295,26 @@ export function registerRendererProtocol() {
       }
       return addDocumentPolicy(response, file)
     } catch (error) {
-      writeLog("protocol", "fetch error", { url: request.url, file, error }, "error")
+      writeLog(
+        "protocol",
+        "fetch error",
+        { url: safeUrlForLog(request.url), file, error: safeErrorForLog(error, request.url) },
+        "error",
+      )
       return new Response("Not found", { status: 404 })
     }
   })
 }
 
 function loadWindow(win: BrowserWindow, html: string) {
-  const devUrl = process.env.ELECTRON_RENDERER_URL
+  const devUrl = resolveRendererDevUrl(app.isPackaged)
   if (devUrl) {
     const url = new URL(html, devUrl)
     void win.loadURL(url.toString())
     return
   }
 
-  void win.loadURL(`${rendererProtocol}://${rendererHost}/${html}`)
+  void win.loadURL(`${RENDERER_PROTOCOL}://${RENDERER_HOST}/${html}`)
 }
 
 function wireWindowRecovery(win: BrowserWindow, name: string) {
@@ -356,6 +369,7 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
     validatedURL: string,
     isMainFrame: boolean,
   ) => {
+    const safeValidatedURL = safeUrlForLog(validatedURL)
     writeLog(
       "window",
       "renderer load failed",
@@ -363,8 +377,8 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
         window: name,
         event,
         errorCode,
-        errorDescription,
-        validatedURL,
+        errorDescription: safeTextForLog(errorDescription),
+        validatedURL: safeValidatedURL,
         currentURL: safeWindowURL(win),
         isMainFrame,
       },
@@ -373,8 +387,10 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
 
     if (!isMainFrame || errorCode === -3) return
     void show(
-      "OpenCode failed to load",
-      [`Window: ${name}`, `URL: ${validatedURL}`, `Error: ${errorCode} ${errorDescription}`].join("\n"),
+      "unsigned code failed to load",
+      [`Window: ${name}`, `URL: ${safeValidatedURL}`, `Error: ${errorCode} ${safeTextForLog(errorDescription)}`].join(
+        "\n",
+      ),
       false,
     )
   }
@@ -389,7 +405,7 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
     sampler.stopAndFlush()
     writeLog("window", "renderer process gone", { window: name, currentURL: safeWindowURL(win), details }, "error")
     void show(
-      "OpenCode window terminated unexpectedly",
+      "unsigned code window terminated unexpectedly",
       [`Window: ${name}`, `Reason: ${details.reason}`, `Code: ${details.exitCode ?? "<unknown>"}`].join("\n"),
       false,
     )
@@ -397,7 +413,7 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
   win.on("unresponsive", () => {
     writeLog("window", "renderer unresponsive", { window: name, currentURL: safeWindowURL(win) }, "error")
     sampler.start()
-    void show("OpenCode is not responding", "You can relaunch the app, open the logs, or keep waiting.", true)
+    void show("unsigned code is not responding", "You can relaunch the app, open the logs, or keep waiting.", true)
   })
   win.on("responsive", () => {
     writeLog("window", "renderer responsive", { window: name, currentURL: safeWindowURL(win) }, "error")
@@ -422,39 +438,60 @@ function addDocumentPolicy(response: Response, file: string) {
 
 function allowRendererPermissions(win: BrowserWindow) {
   const webContentsId = win.webContents.id
+  const devUrl = resolveRendererDevUrl(app.isPackaged)
 
   win.webContents.session.setPermissionRequestHandler((webContents, permission, callback, details) => {
     callback(
       rendererPermissions.has(permission) &&
-        isTrustedRendererUrl(details.requestingUrl) &&
+        isTrustedRendererUrl(details.requestingUrl, devUrl) &&
         webContents.id === webContentsId,
     )
   })
   win.webContents.session.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
     if (!rendererPermissions.has(permission)) return false
     if (webContents && webContents.id !== webContentsId) return false
-    return isTrustedRendererUrl(details.requestingUrl) || isTrustedRendererUrl(requestingOrigin)
+    return isTrustedRendererUrl(details.requestingUrl, devUrl) || isTrustedRendererUrl(requestingOrigin, devUrl)
   })
-}
-
-function isTrustedRendererUrl(value?: string) {
-  return isRendererUrl(value)
 }
 
 function addRendererHeaders(value: string, headers: Record<string, any>) {
   upsertKeyValue(headers, "Access-Control-Allow-Origin", ["*"])
   upsertKeyValue(headers, "Access-Control-Allow-Headers", ["*"])
-  if (isRendererUrl(value, true)) upsertKeyValue(headers, documentPolicyHeader, [jsCallStacksDocumentPolicy])
+  if (isTrustedRendererHtmlUrl(value, resolveRendererDevUrl(app.isPackaged)))
+    upsertKeyValue(headers, documentPolicyHeader, [jsCallStacksDocumentPolicy])
 }
 
-function isRendererUrl(value?: string, html = false) {
-  if (!value || !URL.canParse(value)) return false
-  const url = new URL(value)
-  if (html && !url.pathname.endsWith(".html")) return false
-  if (url.protocol === `${rendererProtocol}:` && url.host === rendererHost) return true
-  const devUrl = process.env.ELECTRON_RENDERER_URL
-  if (!devUrl || !URL.canParse(devUrl)) return false
-  return url.origin === new URL(devUrl).origin
+function wireMainWindowNavigation(win: BrowserWindow) {
+  const devUrl = resolveRendererDevUrl(app.isPackaged)
+  const openExternal = (url: string) => {
+    void shell
+      .openExternal(url)
+      .catch((error) =>
+        writeLog(
+          "window",
+          "failed to open external URL",
+          { url: safeUrlForLog(url), error: safeErrorForLog(error, url) },
+          "error",
+        ),
+      )
+  }
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    const target = classifyRendererNavigation(url, devUrl)
+    if (target.kind === "external") openExternal(target.url)
+    return { action: "deny" }
+  })
+
+  const handleNavigation = (event: Electron.Event & { url: string; isMainFrame: boolean }) => {
+    if (!event.isMainFrame) return
+    const target = classifyRendererNavigation(event.url, devUrl)
+    if (target.kind === "internal") return
+    event.preventDefault()
+    if (target.kind === "external") openExternal(target.url)
+  }
+
+  win.webContents.on("will-navigate", handleNavigation)
+  win.webContents.on("will-redirect", handleNavigation)
 }
 
 function wireZoom(win: BrowserWindow) {

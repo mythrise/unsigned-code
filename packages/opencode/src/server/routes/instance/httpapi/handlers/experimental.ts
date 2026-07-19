@@ -1,21 +1,52 @@
 import { Account } from "@/account/account"
 import { Agent } from "@/agent/agent"
+import { Auth } from "@/auth"
 import { BackgroundJob } from "@/background/job"
 import { Config } from "@/config/config"
 import { InstanceState } from "@/effect/instance-state"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { MCP } from "@/mcp"
+import { Provider } from "@/provider/provider"
 import { Project } from "@/project/project"
 import { Session } from "@/session/session"
 import type { SessionID } from "@/session/schema"
 import { ToolJsonSchema } from "@/tool/json-schema"
 import { ToolRegistry } from "@/tool/registry"
 import { Worktree } from "@/worktree"
+import { ProviderV2 } from "@opencode-ai/core/provider"
 import { Effect, Option } from "effect"
 import * as HttpServerResponse from "effect/unstable/http/HttpServerResponse"
 import { HttpApiBuilder, HttpApiError } from "effect/unstable/httpapi"
 import { InstanceHttpApi } from "../api"
-import { ConsoleSwitchPayload, SessionListQuery, ToolListQuery, WorktreeApiError } from "../groups/experimental"
+import {
+  ConsoleSwitchPayload,
+  SessionListQuery,
+  ToolListQuery,
+  UNSIGNED_SKIN_MAX_PROMPT_LENGTH,
+  UNSIGNED_SKIN_MAX_REFERENCE_BASE64_LENGTH,
+  UnsignedSkinGenerateInput,
+  WorktreeApiError,
+} from "../groups/experimental"
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
+import { generateImage } from "ai"
+
+const UNSIGNED_PROVIDER_ID = "unsigned"
+const UNSIGNED_IMAGE_MODEL = "gpt-image-2"
+const UNSIGNED_IMAGE_BASE_URL = "https://newapi.54-249-214-114.sslip.io/v1"
+
+function authKey(info: Auth.Info | undefined) {
+  if (!info) return
+  if (info.type === "api") return info.key
+  if (info.type === "wellknown") return info.token
+  return
+}
+
+function skinImageDataUrl(input: typeof UnsignedSkinGenerateInput.Type) {
+  if (!input.referenceImage) return
+  const { mediaType, base64 } = input.referenceImage
+  if (base64.length > UNSIGNED_SKIN_MAX_REFERENCE_BASE64_LENGTH || base64.length % 4 === 1) return
+  return `data:${mediaType === "image/jpg" ? "image/jpeg" : mediaType};base64,${base64}`
+}
 
 function mapWorktreeError<A, R>(self: Effect.Effect<A, Worktree.Error, R>) {
   return self.pipe(
@@ -27,14 +58,75 @@ export const experimentalHandlers = HttpApiBuilder.group(InstanceHttpApi, "exper
   Effect.gen(function* () {
     const account = yield* Account.Service
     const agents = yield* Agent.Service
+    const auth = yield* Auth.Service
     const config = yield* Config.Service
     const mcp = yield* MCP.Service
     const project = yield* Project.Service
     const registry = yield* ToolRegistry.Service
+    const providerSvc = yield* Provider.Service
     const worktreeSvc = yield* Worktree.Service
     const sessions = yield* Session.Service
     const background = yield* BackgroundJob.Service
     const flags = yield* RuntimeFlags.Service
+
+    const unsignedSkin = Effect.fn("ExperimentalHttpApi.unsignedSkin")(function* (ctx: {
+      payload: typeof UnsignedSkinGenerateInput.Type
+    }) {
+      const prompt = ctx.payload.prompt.trim()
+      if (prompt.length < 4 || prompt.length > UNSIGNED_SKIN_MAX_PROMPT_LENGTH) {
+        return yield* Effect.fail(new HttpApiError.BadRequest({}))
+      }
+
+      const reference = skinImageDataUrl(ctx.payload)
+      if (ctx.payload.referenceImage && !reference) {
+        return yield* Effect.fail(new HttpApiError.BadRequest({}))
+      }
+
+      const key = authKey(yield* auth.get(UNSIGNED_PROVIDER_ID).pipe(Effect.orDie))
+      if (!key) return yield* Effect.fail(new HttpApiError.BadRequest({}))
+
+      const provider = yield* providerSvc
+        .getProvider(ProviderV2.ID.make(UNSIGNED_PROVIDER_ID))
+        .pipe(Effect.catch(() => Effect.succeed(undefined)))
+      const configuredModel = provider?.models[UNSIGNED_IMAGE_MODEL]
+      const baseURL =
+        (typeof provider?.options.baseURL === "string" && provider.options.baseURL) ||
+        configuredModel?.api.url ||
+        UNSIGNED_IMAGE_BASE_URL
+      const imageProvider = createOpenAICompatible({
+        name: UNSIGNED_PROVIDER_ID,
+        baseURL,
+        apiKey: key,
+        headers: configuredModel?.headers,
+      })
+
+      const result = yield* Effect.tryPromise({
+        try: () =>
+          generateImage({
+            model: imageProvider.imageModel(UNSIGNED_IMAGE_MODEL),
+            prompt: reference ? { text: prompt, images: [reference] } : prompt,
+            n: 1,
+            size: "1536x1024",
+            maxRetries: 0,
+          }),
+        catch: () => new HttpApiError.BadRequest({}),
+      }).pipe(
+        Effect.timeoutOrElse({
+          duration: "120 seconds",
+          orElse: () => Effect.fail(new HttpApiError.BadRequest({})),
+        }),
+      )
+
+      const image = result.image
+      if (!image?.base64 || image.base64.length > UNSIGNED_SKIN_MAX_REFERENCE_BASE64_LENGTH) {
+        return yield* Effect.fail(new HttpApiError.BadRequest({}))
+      }
+      return {
+        dataUrl: `data:${image.mediaType || "image/png"};base64,${image.base64}`,
+        model: UNSIGNED_IMAGE_MODEL,
+        mediaType: image.mediaType || "image/png",
+      }
+    })
 
     const capabilities = Effect.fn("ExperimentalHttpApi.capabilities")(function* () {
       return { backgroundSubagents: flags.experimentalBackgroundSubagents }
@@ -177,6 +269,7 @@ export const experimentalHandlers = HttpApiBuilder.group(InstanceHttpApi, "exper
 
     return handlers
       .handle("capabilities", capabilities)
+      .handle("unsignedSkin", unsignedSkin)
       .handle("console", getConsole)
       .handle("consoleOrgs", listConsoleOrgs)
       .handle("consoleSwitch", switchConsole)

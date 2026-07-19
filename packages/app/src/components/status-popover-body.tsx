@@ -102,8 +102,8 @@ type ServerStatusState = {
   ariaLabel: string
   serversLabel: string
   defaultLabel: string
-  manageLabel: string
-  onManage: () => void
+  manageLabel?: string
+  onManage?: () => void
 }
 
 type ServerStatusItem = {
@@ -112,7 +112,7 @@ type ServerStatusItem = {
   health?: ServerHealth
   blocked: boolean
   active: boolean
-  onSelect: () => void
+  onSelect?: () => void
 }
 
 export function StatusPopoverServerBody() {
@@ -131,6 +131,7 @@ export function StatusPopoverServerBody() {
 
   const sortedServers = createMemo(() => listServersByHealth(global.servers.list(), server.key, global.servers.health))
   const defaultServer = useDefaultServerKey(platform.getDefaultServer)
+  const serverManagementLocked = platform.platform === "desktop"
   const serverItems = createMemo(() =>
     sortedServers().map((conn) => {
       const key = ServerConnection.key(conn)
@@ -140,10 +141,12 @@ export function StatusPopoverServerBody() {
         health: global.servers.health[key],
         blocked: global.servers.health[key]?.healthy === false,
         active: !!server.current && key === ServerConnection.key(server.current),
-        onSelect: () => {
-          navigate("/")
-          queueMicrotask(() => server.setActive(key))
-        },
+        onSelect: serverManagementLocked
+          ? undefined
+          : () => {
+              navigate("/")
+              queueMicrotask(() => server.setActive(key))
+            },
       }
     }),
   )
@@ -156,14 +159,16 @@ export function StatusPopoverServerBody() {
         ariaLabel: language.t("status.popover.ariaLabel"),
         serversLabel: language.t("status.popover.tab.servers"),
         defaultLabel: language.t("common.default"),
-        manageLabel: language.t("status.popover.action.manageServers"),
-        onManage: () => {
-          const run = ++dialogRun
-          void import("./dialog-select-server").then((x) => {
-            if (dialogDead || dialogRun !== run) return
-            dialog.show(() => <x.DialogSelectServer />, defaultServer.refresh)
-          })
-        },
+        manageLabel: serverManagementLocked ? undefined : language.t("status.popover.action.manageServers"),
+        onManage: serverManagementLocked
+          ? undefined
+          : () => {
+              const run = ++dialogRun
+              void import("./dialog-select-server").then((x) => {
+                if (dialogDead || dialogRun !== run) return
+                dialog.show(() => <x.DialogSelectServer />, defaultServer.refresh)
+              })
+            },
       }}
     />
   )
@@ -205,13 +210,15 @@ function ServerStatusList(props: { state: ServerStatusState }) {
                 type="button"
                 class="flex items-center gap-2 w-full h-8 pl-3 pr-1.5 py-1.5 rounded-md transition-colors text-left"
                 classList={{
-                  "hover:bg-surface-raised-base-hover": !item.blocked,
+                  "hover:bg-surface-raised-base-hover": !item.blocked && !!item.onSelect,
                   "cursor-not-allowed": item.blocked,
+                  "cursor-default": !item.blocked && !item.onSelect,
                 }}
-                aria-disabled={item.blocked}
+                aria-disabled={item.blocked || !item.onSelect}
+                disabled={item.blocked || !item.onSelect}
                 onClick={() => {
                   if (item.blocked) return
-                  item.onSelect()
+                  item.onSelect?.()
                 }}
               >
                 <ServerHealthIndicator health={item.health} />
@@ -240,9 +247,11 @@ function ServerStatusList(props: { state: ServerStatusState }) {
           }}
         </For>
 
-        <Button variant="secondary" class="mt-3 self-start h-8 px-3 py-1.5" onClick={props.state.onManage}>
-          {props.state.manageLabel}
-        </Button>
+        <Show when={props.state.onManage && props.state.manageLabel}>
+          <Button variant="secondary" class="mt-3 self-start h-8 px-3 py-1.5" onClick={props.state.onManage}>
+            {props.state.manageLabel}
+          </Button>
+        </Show>
       </div>
     </div>
   )
@@ -257,6 +266,7 @@ export function StatusPopoverBody(props: { shown: Accessor<boolean> }) {
   const language = useLanguage()
   const navigate = useNavigate()
   const settings = useSettings()
+  const showServers = () => !settings.general.newLayoutDesigns() && platform.platform !== "desktop"
 
   const fail = (err: unknown) => {
     showToast({
@@ -296,12 +306,12 @@ export function StatusPopoverBody(props: { shown: Accessor<boolean> }) {
         aria-label={language.t("status.popover.ariaLabel")}
         class="tabs bg-background-strong rounded-xl overflow-hidden"
         data-component="tabs"
-        data-active={settings.general.newLayoutDesigns() ? "mcp" : "servers"}
-        defaultValue={settings.general.newLayoutDesigns() ? "mcp" : "servers"}
+        data-active={showServers() ? "servers" : "mcp"}
+        defaultValue={showServers() ? "servers" : "mcp"}
         variant="alt"
       >
         <Tabs.List data-slot="tablist" class="bg-transparent border-b-0 px-4 pt-2 pb-0 gap-4 h-10">
-          {!settings.general.newLayoutDesigns() && (
+          {showServers() && (
             <Tabs.Trigger value="servers" data-slot="tab" class="text-12-regular">
               {global.servers.list().length > 0 ? `${global.servers.list().length} ` : ""}
               {language.t("status.popover.tab.servers")}
@@ -321,7 +331,7 @@ export function StatusPopoverBody(props: { shown: Accessor<boolean> }) {
           </Tabs.Trigger>
         </Tabs.List>
 
-        {!settings.general.newLayoutDesigns() && (
+        {showServers() && (
           <Tabs.Content value="servers">
             <div class="flex flex-col px-2 pb-2">
               <div class="flex flex-col p-3 bg-background-base rounded-sm min-h-14">

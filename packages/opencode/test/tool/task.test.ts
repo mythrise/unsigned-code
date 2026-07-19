@@ -216,6 +216,54 @@ describe("tool.task", () => {
     },
   )
 
+  it.instance(
+    "execute resolves a custom agent display name and binds its configured model",
+    () =>
+      Effect.gen(function* () {
+        const sessions = yield* Session.Service
+        const { chat, assistant } = yield* seed()
+        const tool = yield* TaskTool
+        const def = yield* tool.init()
+        let seen: SessionPrompt.PromptInput | undefined
+
+        const result = yield* def.execute(
+          {
+            description: "review change",
+            prompt: "inspect the patch",
+            subagent_type: "Readable reviewer",
+          },
+          {
+            sessionID: chat.id,
+            messageID: assistant.id,
+            agent: "build",
+            abort: new AbortController().signal,
+            extra: { promptOps: stubOps({ onPrompt: (input) => (seen = input) }) },
+            messages: [],
+            metadata: () => Effect.void,
+            ask: () => Effect.void,
+          },
+        )
+
+        const child = yield* sessions.get(result.metadata.sessionId)
+        expect(child.agent).toBe("Readable reviewer")
+        expect(seen?.agent).toBe("Readable reviewer")
+        expect(String(seen?.model?.providerID)).toBe("unsigned")
+        expect(String(seen?.model?.modelID)).toBe("gpt-5.5")
+      }),
+    {
+      config: {
+        agent: {
+          reviewer: {
+            name: "Readable reviewer",
+            mode: "subagent",
+            model: "unsigned/gpt-5.5",
+            permission: { task: "deny" },
+          },
+        },
+      },
+    },
+  )
+
   it.instance("execute resumes an existing task session from task_id", () =>
     Effect.gen(function* () {
       const sessions = yield* Session.Service

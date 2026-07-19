@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import type { NormalizedProviderListResponse } from "@opencode-ai/session-ui/context"
-import { selectProviderCatalog } from "./provider-catalog"
+import { selectProviderCatalog, selectUnsignedProviderCatalog } from "./provider-catalog"
 
 const catalog = (id: string): NormalizedProviderListResponse => ({
   all: new Map([[id, { id, name: id, source: "api", env: [], options: {}, models: {} }]]),
@@ -56,4 +56,24 @@ test("falls back to the global catalog for route consumers", () => {
       global,
     }),
   ).toBe(global)
+})
+
+test("restricts the catalog to the unsigned provider", () => {
+  const unsigned = catalog("unsigned")
+  const opencode = catalog("opencode")
+  const mixed: NormalizedProviderListResponse = {
+    all: new Map([...unsigned.all, ...opencode.all]),
+    connected: ["opencode", "unsigned"],
+    default: { opencode: "zen", unsigned: "gpt-5.6-sol" },
+  }
+
+  expect(selectUnsignedProviderCatalog(mixed)).toEqual({
+    all: unsigned.all,
+    connected: ["unsigned"],
+    default: { unsigned: "gpt-5.6-sol" },
+  })
+})
+
+test("returns an empty catalog when unsigned is unavailable", () => {
+  expect(selectUnsignedProviderCatalog(catalog("opencode"))).toEqual({ all: new Map(), connected: [], default: {} })
 })

@@ -29,7 +29,7 @@ import { IconButtonV2 } from "@opencode-ai/ui/v2/icon-button-v2"
 import { MenuV2 } from "@opencode-ai/ui/v2/menu-v2"
 import { TooltipV2 } from "@opencode-ai/ui/v2/tooltip-v2"
 import { getProjectAvatarVariant, useLayout, type HomeProjectSelection, type LocalProject } from "@/context/layout"
-import { useNavigate } from "@solidjs/router"
+import { useLocation, useNavigate } from "@solidjs/router"
 import { base64Encode } from "@opencode-ai/core/util/encode"
 import { Icon } from "@opencode-ai/ui/icon"
 import { usePlatform } from "@/context/platform"
@@ -69,6 +69,7 @@ import { archiveHomeSession } from "./home-session-archive"
 import { shouldOpenSessionInBackground } from "./home-session-open"
 import { showToast } from "@/utils/toast"
 import { fileManagerApp } from "@/utils/file-manager"
+import { openUnsignedResource } from "@/utils/unsigned-navigation"
 import {
   loadHomeSessionIndex,
   retainHomeSessions,
@@ -79,6 +80,16 @@ const HOME_SESSION_LIMIT = 64
 const HOME_SESSION_HEADER_STICKY_TOP = 12
 const HOME_SESSION_HEADER_TEXT_HEIGHT = 16
 const HOME_SESSION_HEADER_FADE_DISTANCE = 16
+const UNSIGNED_RESOURCES = [
+  { section: "models", label: "模型广场", icon: "grid-plus" },
+  { section: "console", label: "控制台", icon: "status" },
+  { section: "docs", label: "文档", icon: "help" },
+  { section: "agents", label: "Agent 集群", icon: "review" },
+  { section: "keys", label: "API Key 管理", icon: "outline-sliders" },
+  { section: "skins", label: "皮肤", icon: "monitor" },
+] as const
+
+type UnsignedResourceSection = (typeof UNSIGNED_RESOURCES)[number]["section"]
 
 function containHomeWheel(event: WheelEvent, viewport: HTMLElement) {
   if (event.defaultPrevented || event.ctrlKey || !event.deltaY) return
@@ -294,6 +305,7 @@ export function NewHome() {
   const pickDirectory = useDirectoryPicker()
   const dialog = useDialog()
   const navigate = useNavigate()
+  const location = useLocation()
   const server = useServer()
   const language = useLanguage()
   const global = useGlobal()
@@ -302,6 +314,9 @@ export function NewHome() {
   const notification = useNotification()
   const marked = useMarked()
   const openSettings = useSettingsCommand()
+  const openUnsigned = (section: UnsignedResourceSection) => {
+    openUnsignedResource(navigate, location, section)
+  }
   let focusSessionSearch: (() => void) | undefined
   let sessionViewport: HTMLDivElement | undefined
   const [sessionThumbTrack, setSessionThumbTrack] = createSignal<HTMLDivElement>()
@@ -672,8 +687,8 @@ export function NewHome() {
             }}
             clearNotifications={clearNotifications}
             unseenCount={unseenCount}
+            openUnsigned={openUnsigned}
             openSettings={openSettings}
-            openHelp={() => platform.openLink("https://opencode.ai/desktop-feedback")}
             language={language}
             onWheel={(event) => {
               if (sessionViewport) containHomeWheel(event, sessionViewport)
@@ -779,8 +794,8 @@ export function NewHome() {
           </section>
           <HomeUtilityNav
             class="flex lg:hidden"
+            openUnsigned={openUnsigned}
             openSettings={openSettings}
-            openHelp={() => platform.openLink("https://opencode.ai/desktop-feedback")}
             language={language}
           />
         </div>
@@ -803,12 +818,13 @@ function HomeProjectColumn(props: {
   closeProject: (server: ServerConnection.Any, directory: string) => void
   clearNotifications: (server: ServerConnection.Any, project: LocalProject) => void
   unseenCount: (server: ServerConnection.Any, project: LocalProject) => number
+  openUnsigned: (section: UnsignedResourceSection) => void
   openSettings: () => void
-  openHelp: () => void
   language: ReturnType<typeof useLanguage>
   onWheel: (event: WheelEvent) => void
 }) {
   const global = useGlobal()
+  const platform = usePlatform()
   const dialog = useDialog()
   const controller = useServerManagementController({ navigateOnAdd: false })
   const [_state, setState, _, ready] = persisted(
@@ -892,6 +908,7 @@ function HomeProjectColumn(props: {
                       focusServer={props.focusServer}
                       chooseProject={props.chooseProject}
                       openEdit={(server) => dialog.show(() => <DialogServerV2 mode="edit" server={server} />)}
+                      allowServerManagement={platform.platform !== "desktop"}
                       toggleCollapsed={() => setState("collapsed", key, !state().collapsed[key])}
                       language={props.language}
                     />
@@ -908,8 +925,8 @@ function HomeProjectColumn(props: {
       </ScrollView>
       <HomeUtilityNav
         class="mb-8 mt-4 hidden shrink-0 lg:flex"
+        openUnsigned={props.openUnsigned}
         openSettings={props.openSettings}
-        openHelp={props.openHelp}
         language={props.language}
       />
     </aside>
@@ -918,12 +935,24 @@ function HomeProjectColumn(props: {
 
 function HomeUtilityNav(props: {
   class?: string
+  openUnsigned: (section: UnsignedResourceSection) => void
   openSettings: () => void
-  openHelp: () => void
   language: ReturnType<typeof useLanguage>
 }) {
   return (
     <div class={`${props.class ?? ""} min-w-0 flex-col gap-1 pr-3`}>
+      <For each={UNSIGNED_RESOURCES}>
+        {(resource) => (
+          <button
+            type="button"
+            class={`${HOME_PROJECT_NAV_ROW} text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted`}
+            onClick={() => props.openUnsigned(resource.section)}
+          >
+            <IconV2 name={resource.icon} size="small" />
+            <span class={HOME_PROJECT_NAV_LABEL}>{resource.label}</span>
+          </button>
+        )}
+      </For>
       <button
         type="button"
         class={`${HOME_PROJECT_NAV_ROW} text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted`}
@@ -931,14 +960,6 @@ function HomeUtilityNav(props: {
       >
         <IconV2 name="settings-gear" size="small" />
         <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.settings")}</span>
-      </button>
-      <button
-        type="button"
-        class={`${HOME_PROJECT_NAV_ROW} text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted`}
-        onClick={props.openHelp}
-      >
-        <IconV2 name="help" size="small" />
-        <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.help")}</span>
       </button>
     </div>
   )
@@ -953,6 +974,7 @@ function HomeServerRow(props: {
   focusServer: (server: ServerConnection.Any) => void
   chooseProject: (server: ServerConnection.Any) => void
   openEdit: (server: ServerConnection.Http) => void
+  allowServerManagement: boolean
   toggleCollapsed: () => void
   language: ReturnType<typeof useLanguage>
 }) {
@@ -1014,13 +1036,15 @@ function HomeServerRow(props: {
         class="hover-reveal absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1 group-hover/server:opacity-100 focus-within:opacity-100 data-[menu=true]:opacity-100"
         data-menu={state.menuOpen}
       >
-        <ServerRowMenu
-          server={props.server}
-          controller={props.controller}
-          onEdit={props.openEdit}
-          open={state.menuOpen}
-          onOpenChange={(open) => setState("menuOpen", open)}
-        />
+        <Show when={props.allowServerManagement}>
+          <ServerRowMenu
+            server={props.server}
+            controller={props.controller}
+            onEdit={props.openEdit}
+            open={state.menuOpen}
+            onOpenChange={(open) => setState("menuOpen", open)}
+          />
+        </Show>
         <TooltipV2 class="flex shrink-0 items-center" placement="bottom" value={props.language.t("home.project.add")}>
           <IconButtonV2
             data-action="home-add-project"
@@ -1749,20 +1773,30 @@ export function LegacyHome() {
   return (
     <div class="mx-auto mt-55 w-full md:w-auto px-4">
       <Logo class="md:w-xl opacity-12" />
-      <Button
-        size="large"
-        variant="ghost"
-        class="mt-4 mx-auto text-14-regular text-text-weak"
-        onClick={() => dialog.show(() => <DialogSelectServer />)}
+      <Show
+        when={platform.platform !== "desktop"}
+        fallback={
+          <div class="mt-4 mx-auto flex h-10 items-center justify-center gap-2 text-14-regular text-text-weak">
+            <div class={`size-2 rounded-full ${serverDotClass()}`} />
+            {server.name}
+          </div>
+        }
       >
-        <div
-          classList={{
-            "size-2 rounded-full": true,
-            [serverDotClass()]: true,
-          }}
-        />
-        {server.name}
-      </Button>
+        <Button
+          size="large"
+          variant="ghost"
+          class="mt-4 mx-auto text-14-regular text-text-weak"
+          onClick={() => dialog.show(() => <DialogSelectServer />)}
+        >
+          <div
+            classList={{
+              "size-2 rounded-full": true,
+              [serverDotClass()]: true,
+            }}
+          />
+          {server.name}
+        </Button>
+      </Show>
       <Switch>
         <Match when={sync().data.project.length > 0}>
           <div class="mt-20 w-full flex flex-col gap-4">

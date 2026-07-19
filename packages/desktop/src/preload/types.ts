@@ -1,6 +1,14 @@
 import type { DesktopMenuAction } from "@opencode-ai/app/desktop-menu"
 import type { WslServersPlatform } from "@opencode-ai/app/wsl/types"
 import type { UpdaterState } from "@opencode-ai/app/updater"
+import type { UnsignedAccountState, UnsignedTokenMutationInput } from "../shared/unsigned-account"
+export type {
+  UnsignedAccountState,
+  UnsignedProjectQuota,
+  UnsignedQuotaLimit,
+  UnsignedTokenMutationInput,
+  UnsignedTokenSummary,
+} from "../shared/unsigned-account"
 export type {
   WslDistroProbe,
   WslInstalledDistro,
@@ -50,6 +58,8 @@ export type ElectronAPI = {
   consumeInitialDeepLinks: () => Promise<string[]>
   getDefaultServerUrl: () => Promise<string | null>
   setDefaultServerUrl: (url: string | null) => Promise<void>
+  getProxyPort: () => Promise<number | null>
+  setProxyPort: (port: number | null) => Promise<number | null>
   isFirstLaunchOnboardingPending: () => Promise<boolean>
   finishFirstLaunchOnboarding: (createDefaultProject: boolean) => Promise<string | null>
   isOldLayoutEligible: () => Promise<boolean>
@@ -86,6 +96,13 @@ export type ElectronAPI = {
   getPathForFile: (file: File) => string
   saveFilePicker: (opts?: { title?: string; defaultPath?: string }) => Promise<string | null>
   openLink: (url: string) => void
+  openUnsignedPage: (page: "console" | "models" | "docs" | "keys") => Promise<void>
+  unsignedAccountState: () => Promise<UnsignedAccountState>
+  unsignedAccountRefresh: () => Promise<UnsignedAccountState>
+  unsignedExternalKeyCreate: (input: UnsignedTokenMutationInput) => Promise<UnsignedAccountState>
+  unsignedExternalKeyUpdate: (id: number, input: UnsignedTokenMutationInput) => Promise<UnsignedAccountState>
+  unsignedExternalKeyDelete: (id: number) => Promise<UnsignedAccountState>
+  unsignedExternalKeyReveal: (id: number) => Promise<string>
   openPath: (path: string, app?: string) => Promise<void>
   revealPath: (path: string) => Promise<boolean>
   readClipboardImage: () => Promise<{ buffer: ArrayBuffer; width: number; height: number } | null>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { hasCustomAgent, resolveAgent } from "./local-agent"
+import { hasCustomAgent, resolveAgent, shouldShowAgentSelector } from "./local-agent"
 
 describe("hasCustomAgent", () => {
   test("detects explicitly custom agents", () => {
@@ -8,6 +8,45 @@ describe("hasCustomAgent", () => {
 
   test("ignores built-in and unclassified agents", () => {
     expect(hasCustomAgent([{ native: true }, {}])).toBe(false)
+  })
+})
+
+describe("shouldShowAgentSelector", () => {
+  test("keeps the selector hidden for a regular workspace by default", () => {
+    expect(
+      shouldShowAgentSelector({
+        showCustomAgents: false,
+        unsignedProvider: false,
+        agents: [{ native: true }],
+      }),
+    ).toBe(false)
+  })
+
+  test("shows the selector for unsigned workspaces before a cluster exists", () => {
+    expect(
+      shouldShowAgentSelector({
+        showCustomAgents: false,
+        unsignedProvider: true,
+        agents: [{ native: true }],
+      }),
+    ).toBe(true)
+  })
+
+  test("preserves the existing custom-agent setting and detection", () => {
+    expect(
+      shouldShowAgentSelector({
+        showCustomAgents: true,
+        unsignedProvider: false,
+        agents: [{ native: true }],
+      }),
+    ).toBe(true)
+    expect(
+      shouldShowAgentSelector({
+        showCustomAgents: false,
+        unsignedProvider: false,
+        agents: [{ native: false }],
+      }),
+    ).toBe(true)
   })
 })
 

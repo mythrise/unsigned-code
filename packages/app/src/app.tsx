@@ -35,6 +35,7 @@ import {
   lazy,
   onCleanup,
   type ParentProps,
+  Suspense,
   Show,
 } from "solid-js"
 import { Dynamic } from "solid-js/web"
@@ -55,6 +56,7 @@ import { usePlatform } from "@/context/platform"
 import { PromptProvider } from "@/context/prompt"
 import { ServerConnection, ServerProvider, serverName, useServer } from "@/context/server"
 import { SettingsProvider, useSettings } from "@/context/settings"
+import { SkinBackgroundLayer, SkinProvider } from "@/context/skin"
 import { TabsProvider, useTabs, type DraftTab } from "@/context/tabs"
 import { SDKProvider, useSDK } from "@/context/sdk"
 import { WslServersProvider } from "@/wsl/context"
@@ -70,6 +72,7 @@ import { SessionPage, SessionRouteErrorBoundary, TargetSessionRouteContent } fro
 import { NewHome, LegacyHome } from "@/pages/home"
 
 const NewSession = lazy(() => import("@/pages/new-session"))
+const UnsignedPage = lazy(() => import("@/pages/unsigned"))
 
 const SessionRoute = () => {
   const settings = useSettings()
@@ -365,30 +368,37 @@ export function AppBaseProviders(props: ParentProps<{ locale?: Locale }>) {
     <MetaProvider>
       <Font />
       <ThemeProvider
+        defaultTheme="unsigned"
+        lockedTheme="unsigned"
+        lockedColorScheme="dark"
         onThemeApplied={(_, mode, scheme) => {
           void window.api?.setTitlebar?.({ mode, scheme })
         }}
       >
-        <LanguageProvider locale={props.locale}>
-          <UiI18nBridge>
-            <ErrorBoundary
-              fallback={(error) => {
-                Sentry.captureException(error)
-                return <ErrorPage error={error} />
-              }}
-            >
-              <QueryProvider>
-                <WslServersProvider>
-                  <DialogProvider>
-                    <MarkedProvider>
-                      <FileComponentProvider component={File}>{props.children}</FileComponentProvider>
-                    </MarkedProvider>
-                  </DialogProvider>
-                </WslServersProvider>
-              </QueryProvider>
-            </ErrorBoundary>
-          </UiI18nBridge>
-        </LanguageProvider>
+        <SkinProvider>
+          <SkinBackgroundLayer>
+            <LanguageProvider locale={props.locale}>
+              <UiI18nBridge>
+                <ErrorBoundary
+                  fallback={(error) => {
+                    Sentry.captureException(error)
+                    return <ErrorPage error={error} />
+                  }}
+                >
+                  <QueryProvider>
+                    <WslServersProvider>
+                      <DialogProvider>
+                        <MarkedProvider>
+                          <FileComponentProvider component={File}>{props.children}</FileComponentProvider>
+                        </MarkedProvider>
+                      </DialogProvider>
+                    </WslServersProvider>
+                  </QueryProvider>
+                </ErrorBoundary>
+              </UiI18nBridge>
+            </LanguageProvider>
+          </SkinBackgroundLayer>
+        </SkinProvider>
       </ThemeProvider>
     </MetaProvider>
   )
@@ -608,6 +618,16 @@ function Routes(props: { serverScoped?: JSX.Element }) {
         <Route path="/server/:serverKey/session/:id" component={TargetSessionRoute} />
       </Show>
       <Route path="/new-session" component={DraftRoute} />
+      <Route
+        path="/unsigned/:section?"
+        component={() => (
+          <SelectedServerProviders>
+            <Suspense>
+              <UnsignedPage />
+            </Suspense>
+          </SelectedServerProviders>
+        )}
+      />
     </>
   )
 }

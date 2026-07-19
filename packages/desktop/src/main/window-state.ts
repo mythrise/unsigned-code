@@ -1,3 +1,5 @@
+import { safeUrlForLog } from "./log-redaction"
+
 export const destroyedWindowURL = "<destroyed>"
 
 type WebContentsURLState = {
@@ -13,7 +15,7 @@ type WindowURLState = {
 export function safeWebContentsURL(webContents: WebContentsURLState) {
   try {
     if (webContents.isDestroyed()) return destroyedWindowURL
-    return webContents.getURL()
+    return safeUrlForLog(webContents.getURL())
   } catch {
     return destroyedWindowURL
   }

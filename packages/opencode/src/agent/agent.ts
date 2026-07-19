@@ -287,7 +287,8 @@ const layer = Layer.effect(
           item.mode = value.mode ?? item.mode
           item.color = value.color ?? item.color
           item.hidden = value.hidden ?? item.hidden
-          item.name = value.name ?? item.name
+          // Native names are stable runtime identities used by plan mode and utility-model integrations.
+          if (!item.native) item.name = value.name ?? item.name
           item.steps = value.steps ?? item.steps
           item.options = mergeDeep(item.options, value.options ?? {})
           item.permission = Permission.merge(item.permission, Permission.fromConfig(value.permission ?? {}))
@@ -309,32 +310,36 @@ const layer = Layer.effect(
           )
         }
 
+        const find = (name: string) => {
+          const direct = agents[name]
+          const aliases = Object.values(agents).filter((agent) => agent !== direct && agent.name === name)
+          if (direct) return aliases.length === 0 ? direct : undefined
+          const matches = Object.values(agents).filter((agent) => agent.name === name)
+          if (matches.length === 1) return matches[0]
+          return undefined
+        }
+        const firstVisible = () => Object.values(agents).find((agent) => agent.mode !== "subagent" && !agent.hidden)
+
         const get = Effect.fnUntraced(function* (agent: string) {
-          return agents[agent]
+          return find(agent)!
         })
 
         const list = Effect.fnUntraced(function* () {
           const cfg = yield* config.get()
-          return pipe(
-            agents,
-            values(),
-            sortBy(
-              [(x) => (cfg.default_agent ? x.name === cfg.default_agent : x.name === "build"), "desc"],
-              [(x) => x.name, "asc"],
-            ),
-          )
+          const preferred = cfg.default_agent ? find(cfg.default_agent) : (agents.build ?? firstVisible())
+          return pipe(agents, values(), sortBy([(x) => x === preferred, "desc"], [(x) => x.name, "asc"]))
         })
 
         const defaultInfo = Effect.fnUntraced(function* () {
           const c = yield* config.get()
           if (c.default_agent) {
-            const agent = agents[c.default_agent]
+            const agent = find(c.default_agent)
             if (!agent) throw new Error(`default agent "${c.default_agent}" not found`)
             if (agent.mode === "subagent") throw new Error(`default agent "${c.default_agent}" is a subagent`)
             if (agent.hidden === true) throw new Error(`default agent "${c.default_agent}" is hidden`)
             return agent
           }
-          const visible = Object.values(agents).find((a) => a.mode !== "subagent" && a.hidden !== true)
+          const visible = firstVisible()
           if (!visible) throw new Error("no primary visible agent found")
           return visible
         })

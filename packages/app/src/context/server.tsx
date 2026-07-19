@@ -148,10 +148,14 @@ export function createServerProjects<T extends ServerProjectState>(input: {
 export function resolveServerList(input: {
   props?: Array<ServerConnection.Any>
   stored: StoredServer[]
+  lockToBuiltin?: boolean
 }): Array<ServerConnection.Any> {
+  const props = input.lockToBuiltin ? input.props?.filter(ServerConnection.builtin) : input.props
   const deduped = new Map<ServerConnection.Key, ServerConnection.Any>(
-    input.props?.map((v) => [ServerConnection.key(v), v]) ?? [],
+    props?.map((v) => [ServerConnection.key(v), v]) ?? [],
   )
+
+  if (input.lockToBuiltin) return [...deduped.values()]
 
   for (const value of input.stored) {
     const conn: ServerConnection.Http =
@@ -260,6 +264,9 @@ export const { use: useServer, provider: ServerProvider } = createSimpleContext(
     canonicalLocalServer?: ServerConnection.Key
     servers?: Array<ServerConnection.Any>
   }) => {
+    const lockToBuiltin = props.servers?.some(ServerConnection.builtin) ?? false
+    const builtin = props.servers?.find(ServerConnection.builtin)
+    const defaultServer = builtin ? ServerConnection.key(builtin) : props.defaultServer
     const [store, setStore, _, ready] = persisted(
       {
         ...Persist.global("server", ["server.v3"]),
@@ -276,18 +283,20 @@ export const { use: useServer, provider: ServerProvider } = createSimpleContext(
     const url = (x: StoredServer) => (typeof x === "string" ? x : "type" in x ? x.http.url : x.url)
 
     const allServers = createMemo((): Array<ServerConnection.Any> => {
-      return resolveServerList({ stored: store.list, props: props.servers })
+      return resolveServerList({ stored: store.list, props: props.servers, lockToBuiltin })
     })
 
     const [state, setState] = createStore({
-      active: props.defaultServer,
+      active: defaultServer,
     })
 
     function setActive(input: ServerConnection.Key) {
+      if (lockToBuiltin && input !== defaultServer) return
       if (state.active !== input) setState("active", input)
     }
 
     function add(input: ServerConnection.Http) {
+      if (lockToBuiltin) return
       const url_ = normalizeServerUrl(input.http.url)
       if (!url_) return
       const conn: ServerConnection.Http = { ...input, authToken: undefined, http: { ...input.http, url: url_ } }
@@ -304,7 +313,8 @@ export const { use: useServer, provider: ServerProvider } = createSimpleContext(
     }
 
     function remove(key: ServerConnection.Key) {
-      const next = nextServerAfterRemoval(allServers(), key, props.defaultServer)
+      if (lockToBuiltin) return
+      const next = nextServerAfterRemoval(allServers(), key, defaultServer)
       const list = store.list.filter((x) => url(x) !== key)
       batch(() => {
         setStore("list", list)

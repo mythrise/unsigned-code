@@ -238,9 +238,14 @@ export async function bootstrapDirectory(input: {
   ;(async () => {
     const slow = [
       () => Promise.resolve(input.loadSessions(input.directory)),
+      // Agent definitions are backed by global config. A global config update
+      // disposes and recreates the instance, but the query cache can still hold
+      // the previous list (and the app intentionally disables refetch-on-mount).
+      // Always fetch this one resource during bootstrap so a newly activated
+      // workspace cannot keep showing a stale primary/subagent list.
       () =>
         input.queryClient
-          .ensureQueryData(loadAgentsQuery(input.scope, input.directory, input.sdk))
+          .fetchQuery(loadAgentsQuery(input.scope, input.directory, input.sdk))
           .then((data) => input.setStore("agent", data)),
       () =>
         retry(() => input.sdk.config.get().then((x) => input.setStore("config", reconcile(x.data!, { merge: false })))),

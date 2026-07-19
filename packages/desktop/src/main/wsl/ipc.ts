@@ -4,7 +4,13 @@ import type { WslServersController } from "./servers"
 import { requireWslIpcString, requireWslIpcStrings } from "./policy"
 import type { WslServersState } from "../../preload/types"
 
-export function registerWslIpcHandlers(controller: WslServersController) {
+export function registerWslIpcHandlers(controller: WslServersController, enabled = true) {
+  if (!enabled) {
+    registerUnavailableWslIpcHandlers(
+      "WSL integration is disabled until unsigned provider and storage isolation are available.",
+    )
+    return
+  }
   if (process.platform !== "win32") {
     registerUnavailableWslIpcHandlers()
     return
@@ -66,15 +72,15 @@ export function registerWslIpcHandlers(controller: WslServersController) {
   )
 }
 
-function registerUnavailableWslIpcHandlers() {
+function registerUnavailableWslIpcHandlers(reason = "WSL is only available on Windows") {
   const unavailable = () => {
-    throw new Error("WSL is only available on Windows")
+    throw new Error(reason)
   }
   const state = (): WslServersState => ({
     runtime: {
       available: false,
       version: null,
-      error: "WSL is only available on Windows",
+      error: reason,
     },
     installed: [],
     online: [],

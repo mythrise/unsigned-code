@@ -3,18 +3,9 @@ import { decode64 } from "@/utils/base64"
 import { useParams } from "@solidjs/router"
 import { Iterable, pipe } from "effect"
 import type { Accessor } from "solid-js"
-import { selectProviderCatalog } from "./provider-catalog"
+import { selectProviderCatalog, selectUnsignedProviderCatalog } from "./provider-catalog"
 
-export const popularProviders = [
-  "opencode",
-  "opencode-go",
-  "anthropic",
-  "github-copilot",
-  "openai",
-  "google",
-  "openrouter",
-  "vercel",
-]
+export const popularProviders = ["unsigned"]
 const popularProviderSet = new Set(popularProviders)
 
 export function useProviders(directory?: Accessor<string | undefined>) {
@@ -25,17 +16,21 @@ export function useProviders(directory?: Accessor<string | undefined>) {
     const value = dir()
     const projectStore = value ? serverSync().child(value)[0] : undefined
     if (directory)
-      return selectProviderCatalog({
-        explicit: true,
+      return selectUnsignedProviderCatalog(
+        selectProviderCatalog({
+          explicit: true,
+          directory: value,
+          catalog: projectStore && { ready: projectStore.provider_ready, providers: projectStore.provider },
+        }),
+      )
+    return selectUnsignedProviderCatalog(
+      selectProviderCatalog({
+        explicit: false,
         directory: value,
         catalog: projectStore && { ready: projectStore.provider_ready, providers: projectStore.provider },
-      })
-    return selectProviderCatalog({
-      explicit: false,
-      directory: value,
-      catalog: projectStore && { ready: projectStore.provider_ready, providers: projectStore.provider },
-      global: serverSync().data.provider,
-    })
+        global: serverSync().data.provider,
+      }),
+    )
   }
   return {
     all: () => providers().all,

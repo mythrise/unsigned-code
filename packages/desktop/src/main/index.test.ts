@@ -34,4 +34,17 @@ describe("desktop initialization", () => {
 
     expectFailure(exit)
   })
+
+  test("starts the unsigned account gate before waiting for sidecar health", async () => {
+    const source = await Bun.file(new URL("./index.ts", import.meta.url)).text()
+    const loginShell = source.indexOf("showLoginState({")
+    const gateStart = source.indexOf("const startupGateTask")
+    const healthWait = source.indexOf("yield* Fiber.await(loadingTask)")
+
+    expect(loginShell).toBeGreaterThan(-1)
+    expect(gateStart).toBeGreaterThan(-1)
+    expect(gateStart).toBeGreaterThan(loginShell)
+    expect(healthWait).toBeGreaterThan(gateStart)
+    expect(source).toContain("yield* Fiber.join(startupGateTask)")
+  })
 })

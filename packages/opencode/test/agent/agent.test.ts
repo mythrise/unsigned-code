@@ -334,16 +334,63 @@ it.instance(
 )
 
 it.instance(
-  "agent name can be overridden",
+  "custom agent name can be overridden",
   () =>
     Effect.gen(function* () {
-      const build = yield* load((svc) => svc.get("build"))
-      expect(build?.name).toBe("Builder")
+      const custom = yield* load((svc) => svc.get("custom"))
+      const alias = yield* load((svc) => svc.get("Readable custom"))
+      expect(custom?.name).toBe("Readable custom")
+      expect(alias).toBe(custom)
+    }),
+  {
+    config: {
+      agent: {
+        custom: { name: "Readable custom" },
+      },
+    },
+  },
+)
+
+it.instance(
+  "native agent names remain stable when name overrides are configured",
+  () =>
+    Effect.gen(function* () {
+      const agent = yield* Agent.Service
+      expect((yield* agent.get("build"))?.name).toBe("build")
+      expect((yield* agent.get("plan"))?.name).toBe("plan")
+      expect((yield* agent.get("title"))?.name).toBe("title")
+      expect(yield* agent.get("Builder")).toBeUndefined()
+      expect(yield* agent.get("Planner")).toBeUndefined()
+      expect(yield* agent.get("Title generator")).toBeUndefined()
     }),
   {
     config: {
       agent: {
         build: { name: "Builder" },
+        plan: { name: "Planner" },
+        title: { name: "Title generator" },
+      },
+    },
+  },
+)
+
+it.instance(
+  "agent name aliases reject duplicate names and canonical-key collisions",
+  () =>
+    Effect.gen(function* () {
+      const agent = yield* Agent.Service
+      expect(yield* agent.get("shared")).toBeUndefined()
+      expect(yield* agent.get("canonical")).toBeUndefined()
+      expect((yield* agent.get("alias-one"))?.name).toBe("shared")
+      expect((yield* agent.get("alias-collision"))?.name).toBe("canonical")
+    }),
+  {
+    config: {
+      agent: {
+        "alias-one": { name: "shared" },
+        "alias-two": { name: "shared" },
+        canonical: {},
+        "alias-collision": { name: "canonical" },
       },
     },
   },
@@ -454,6 +501,40 @@ it.instance(
           description: "Alpha",
           mode: "subagent",
         },
+      },
+    },
+  },
+)
+
+it.instance(
+  "Agent.list keeps a renamed configured default agent first",
+  () =>
+    Effect.gen(function* () {
+      const agents = yield* load((svc) => svc.list())
+      expect(agents[0]?.name).toBe("Renamed default")
+    }),
+  {
+    config: {
+      default_agent: "custom-default",
+      agent: {
+        "custom-default": { name: "Renamed default", mode: "primary" },
+      },
+    },
+  },
+)
+
+it.instance(
+  "Agent.list keeps the fallback default first when build is disabled",
+  () =>
+    Effect.gen(function* () {
+      const agents = yield* load((svc) => svc.list())
+      expect(agents[0]?.name).toBe("plan")
+    }),
+  {
+    config: {
+      agent: {
+        build: { disable: true },
+        alpha: { mode: "primary" },
       },
     },
   },

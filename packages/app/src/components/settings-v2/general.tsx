@@ -29,6 +29,8 @@ import { Link } from "../link"
 import { SettingsListV2 } from "./parts/list"
 import { SettingsRowV2 } from "./parts/row"
 import { LayoutRetirementNotice, LayoutTransitionToggle } from "./interface-transition"
+import { createProxyPortSetting } from "../proxy-port-setting"
+import { showToast } from "@/utils/toast"
 import "./settings-v2.css"
 
 let demoSoundState = {
@@ -88,6 +90,7 @@ export const SettingsGeneralV2: Component<{
   const language = useLanguage()
   const permission = usePermission()
   const platform = usePlatform()
+  const proxyPort = createProxyPortSetting(platform)
   const dialog = useDialog()
   const settings = useSettings()
   const serverSync = useServerSync()
@@ -95,6 +98,20 @@ export const SettingsGeneralV2: Component<{
   const mobile = createMediaQuery("(max-width: 767px)")
 
   const updater = useUpdaterAction()
+
+  const saveProxyPort = () => {
+    void proxyPort
+      .save()
+      .then(() => {
+        showToast({ title: "梯子转发端口已保存", description: "重启 unsigned code 后生效。" })
+      })
+      .catch((error) => {
+        showToast({
+          title: "代理设置保存失败",
+          description: error instanceof Error ? error.message : String(error),
+        })
+      })
+  }
 
   const dir = createMemo(() => {
     if (!props.sessionID) return undefined
@@ -257,7 +274,7 @@ export const SettingsGeneralV2: Component<{
       <SettingsListV2>
         <SettingsRowV2
           title={language.t("settings.general.row.language.title")}
-          description={language.t("settings.general.row.language.description")}
+          description="更改 unsigned code 的显示语言"
         >
           <SelectV2
             appearance="inline"
@@ -270,6 +287,52 @@ export const SettingsGeneralV2: Component<{
             label={(o) => o.label}
             onSelect={(option) => option && language.setLocale(option.value)}
           />
+        </SettingsRowV2>
+
+        <SettingsRowV2
+          wideControl
+          title="梯子转发端口"
+          description="固定通过本机 127.0.0.1 转发；输入 1–65535，留空则关闭代理。"
+        >
+          <div class="flex w-full max-w-[300px] min-w-0 flex-col items-end gap-2" data-action="settings-proxy-port">
+            <div class="flex w-full min-w-0 flex-wrap items-center justify-end gap-2">
+              <div class="min-w-32 flex-1">
+                <TextInputV2
+                  class="w-full"
+                  appearance="base"
+                  value={proxyPort.input()}
+                  onInput={(event) => proxyPort.setInput(event.currentTarget.value)}
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="例如 7890"
+                  aria-label="梯子转发端口"
+                  invalid={!!proxyPort.error()}
+                  disabled={!proxyPort.ready() || !proxyPort.supported()}
+                />
+              </div>
+              <div class="shrink-0">
+                <ButtonV2
+                  size="normal"
+                  variant="neutral"
+                  disabled={!proxyPort.dirty() || proxyPort.saving()}
+                  onClick={saveProxyPort}
+                >
+                  {proxyPort.saving() ? "保存中…" : "保存"}
+                </ButtonV2>
+              </div>
+            </div>
+            <Show when={proxyPort.error()}>
+              {(error) => <span class="w-full text-right text-12-regular text-v2-text-text-critical">{error()}</span>}
+            </Show>
+            <Show when={proxyPort.restartRequired()}>
+              <div class="flex w-full flex-wrap items-center justify-end gap-2 text-12-regular text-v2-text-text-faint">
+                <span>需要重启后生效</span>
+                <ButtonV2 size="small" variant="ghost-muted" onClick={() => void proxyPort.restart()}>
+                  立即重启
+                </ButtonV2>
+              </div>
+            </Show>
+          </div>
         </SettingsRowV2>
 
         <SettingsRowV2
@@ -416,49 +479,51 @@ export const SettingsGeneralV2: Component<{
       <h3 class="settings-v2-section-title">{language.t("settings.general.section.appearance")}</h3>
 
       <SettingsListV2>
-        <SettingsRowV2
-          title={language.t("settings.general.row.colorScheme.title")}
-          description={language.t("settings.general.row.colorScheme.description")}
-        >
-          <SelectV2
-            appearance="inline"
-            data-action="settings-color-scheme"
-            options={colorSchemeOptions()}
-            current={colorSchemeOptions().find((o) => o.value === theme.colorScheme())}
-            placement="bottom-end"
-            gutter={6}
-            value={(o) => o.value}
-            label={(o) => o.label}
-            onSelect={(option) => option && theme.setColorScheme(option.value)}
-          />
-        </SettingsRowV2>
+        <Show when={!theme.locked()}>
+          <SettingsRowV2
+            title={language.t("settings.general.row.colorScheme.title")}
+            description={language.t("settings.general.row.colorScheme.description")}
+          >
+            <SelectV2
+              appearance="inline"
+              data-action="settings-color-scheme"
+              options={colorSchemeOptions()}
+              current={colorSchemeOptions().find((o) => o.value === theme.colorScheme())}
+              placement="bottom-end"
+              gutter={6}
+              value={(o) => o.value}
+              label={(o) => o.label}
+              onSelect={(option) => option && theme.setColorScheme(option.value)}
+            />
+          </SettingsRowV2>
 
-        <SettingsRowV2
-          title={language.t("settings.general.row.theme.title")}
-          description={
-            <>
-              {language.t("settings.general.row.theme.description")}{" "}
-              <Link class="settings-v2-link" href="https://opencode.ai/docs/themes/">
-                {language.t("common.learnMore")}
-              </Link>
-            </>
-          }
-        >
-          <SelectV2
-            appearance="inline"
-            data-action="settings-theme"
-            options={themeOptions()}
-            current={themeOptions().find((o) => o.id === theme.themeId())}
-            placement="bottom-end"
-            gutter={6}
-            value={(o) => o.id}
-            label={(o) => o.name}
-            onSelect={(option) => {
-              if (!option) return
-              theme.setTheme(option.id)
-            }}
-          />
-        </SettingsRowV2>
+          <SettingsRowV2
+            title={language.t("settings.general.row.theme.title")}
+            description={
+              <>
+                {language.t("settings.general.row.theme.description")}{" "}
+                <Link class="settings-v2-link" href="https://newapi.54-249-214-114.sslip.io/docs">
+                  {language.t("common.learnMore")}
+                </Link>
+              </>
+            }
+          >
+            <SelectV2
+              appearance="inline"
+              data-action="settings-theme"
+              options={themeOptions()}
+              current={themeOptions().find((o) => o.id === theme.themeId())}
+              placement="bottom-end"
+              gutter={6}
+              value={(o) => o.id}
+              label={(o) => o.name}
+              onSelect={(option) => {
+                if (!option) return
+                theme.setTheme(option.id)
+              }}
+            />
+          </SettingsRowV2>
+        </Show>
 
         <SettingsRowV2
           title={language.t("settings.general.row.uiFont.title")}

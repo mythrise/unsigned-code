@@ -1,6 +1,95 @@
 import { describe, expect, test } from "bun:test"
+import type { Agent, Config } from "@opencode-ai/sdk/v2/client"
+import { refreshAgentStore, updateGlobalConfigField } from "./server-sync"
 import { canDisposeDirectory, pickDirectoriesToEvict } from "./global-sync/eviction"
 import { estimateRootSessionTotal, loadRootSessionsWithFallback } from "./global-sync/session-load"
+
+const agent = (name: string): Agent =>
+  ({
+    name,
+    mode: "primary",
+    permission: [],
+    options: {},
+  }) as Agent
+
+describe("refreshAgentStore", () => {
+  test("writes a freshly fetched list to the current child store", async () => {
+    const next = [agent("unsigned cluster")]
+    let written: Agent[] | undefined
+
+    const applied = await refreshAgentStore({
+      fetch: async () => next,
+      isCurrent: () => true,
+      set: (value) => {
+        written = value
+      },
+    })
+
+    expect(applied).toBe(true)
+    expect(written).toBe(next)
+  })
+
+  test("does not write into a child replaced while the request was pending", async () => {
+    const next = [agent("stale cluster")]
+    let written: Agent[] | undefined
+    let resolve!: (value: Agent[]) => void
+    const pending = new Promise<Agent[]>((done) => {
+      resolve = done
+    })
+
+    const request = refreshAgentStore({
+      fetch: () => pending,
+      isCurrent: () => false,
+      set: (value) => {
+        written = value
+      },
+    })
+    resolve(next)
+
+    expect(await request).toBe(false)
+    expect(written).toBeUndefined()
+  })
+})
+
+describe("updateGlobalConfigField", () => {
+  test("updates query-backed config without mutating the readonly source", () => {
+    let writes = 0
+    const source = new Proxy<Config>(
+      {
+        model: "unsigned/old",
+        agent: { existing: { model: "unsigned/old" } },
+      },
+      {
+        set() {
+          writes += 1
+          return true
+        },
+        deleteProperty() {
+          writes += 1
+          return true
+        },
+      },
+    )
+
+    const next = updateGlobalConfigField(source, "agent", { replacement: { model: "unsigned/new" } })
+
+    expect(writes).toBe(0)
+    expect(source.agent).toEqual({ existing: { model: "unsigned/old" } })
+    expect(next).not.toBe(source)
+    expect(next.agent).toEqual({ replacement: { model: "unsigned/new" } })
+  })
+
+  test("supports functional updates and Solid Store deletion semantics", () => {
+    const updated = updateGlobalConfigField({ disabled_providers: ["one"] }, "disabled_providers", (value: unknown) => [
+      ...((value as string[] | undefined) ?? []),
+      "two",
+    ])
+    const deleted = updateGlobalConfigField(updated, "disabled_providers", undefined)
+
+    expect(updated.disabled_providers).toEqual(["one", "two"])
+    expect("disabled_providers" in deleted).toBe(false)
+  })
+})
 
 describe("pickDirectoriesToEvict", () => {
   test("keeps pinned stores and evicts idle stores", () => {

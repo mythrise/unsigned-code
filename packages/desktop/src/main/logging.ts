@@ -1,23 +1,25 @@
 import { MainLogger } from "electron-log"
 import log from "electron-log/main.js"
-import { app, crashReporter, netLog, shell } from "electron"
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { app, crashReporter, shell } from "electron"
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { ZipWriter, BlobWriter, BlobReader } from "@zip.js/zip.js"
 import { dirname, join } from "node:path"
-import { homedir } from "node:os"
+import { collectDiagnosticEntries, type DiagnosticEntry } from "./diagnostic-files"
+import { sanitizeDiagnosticText, sanitizeLogValue } from "./log-redaction"
 
 const MAX_LOG_AGE_DAYS = 7
 const TAIL_LINES = 1000
-const EXPORT_WINDOW = 24 * 60 * 60 * 1000
-const MAX_EXPORT_FILE_SIZE = 50 * 1024 * 1024
-const NET_LOG_SIZE = 20 * 1024 * 1024
 
 let root = ""
 let run = ""
-let netLogPath: string | undefined
 
 let logger: MainLogger
 export const getLogger = () => logger
+
+const redactLogMessage: (typeof log.hooks)[number] = (message) => ({
+  ...message,
+  data: message.data.map((value) => sanitizeLogValue(value)),
+})
 
 export function initLogging() {
   initRunDirectory()
@@ -27,6 +29,7 @@ export function initLogging() {
       run,
       `${safeLogName(message?.scope ?? (message?.variables?.processType === "renderer" ? "renderer" : "main"))}.log`,
     )
+  if (!log.hooks.includes(redactLogMessage)) log.hooks.push(redactLogMessage)
   log.initialize({ preload: false, spyRendererConsole: true })
   initConsoleTransport()
   cleanup()
@@ -41,35 +44,16 @@ export function initCrashReporter() {
   write("crash", "crash reporter started", { path: dir })
 }
 
-export async function startNetLog() {
-  if (netLog.currentlyLogging) return
-  netLogPath = join(run, "network.netlog")
-  await netLog.startLogging(netLogPath, { captureMode: "default", maxFileSize: NET_LOG_SIZE })
-  write("network", "net log started", { path: netLogPath })
-}
-
 export async function exportDebugLogs() {
-  const restartNetLog = netLog.currentlyLogging
-  if (restartNetLog) {
-    await netLog.stopLogging().catch((error) => write("network", "failed to stop net log", { error }))
-  }
-
-  const output = join(app.getPath("downloads"), `opencode-debug-${stamp()}.zip`)
-  try {
-    write("main", "exporting debug logs", { output })
-    await writeZip(output, [
-      { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest(), null, 2)) },
-      ...collect(root, "desktop"),
-      ...serverLogRoots().flatMap((dir, i) => collect(dir, `server-${i + 1}`)),
-      ...collect(app.getPath("crashDumps"), "crashpad"),
-    ])
-    shell.showItemInFolder(output)
-    return output
-  } finally {
-    if (restartNetLog) {
-      await startNetLog().catch((error) => write("network", "failed to restart net log", { error }))
-    }
-  }
+  const output = join(app.getPath("downloads"), `unsigned-code-debug-${stamp()}.zip`)
+  write("main", "exporting debug logs", { output })
+  await writeZip(output, [
+    { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest(), null, 2)) },
+    ...collectDiagnosticEntries(root, "desktop"),
+    ...serverLogRoots().flatMap((dir, i) => collectDiagnosticEntries(dir, `server-${i + 1}`)),
+  ])
+  shell.showItemInFolder(output)
+  return output
 }
 
 export function write(
@@ -145,43 +129,21 @@ function manifest() {
     currentRun: run,
     crashDumps: app.getPath("crashDumps"),
     serverLogs: serverLogRoots(),
-    netLog: netLogPath,
   }
 }
 
 function serverLogRoots() {
-  const xdgData = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share")
-  return [...new Set([join(xdgData, "opencode", "log"), join(app.getPath("userData"), "opencode", "log")])]
+  const userData = app.getPath("userData")
+  return [join(userData, "data", "opencode", "log"), join(userData, "opencode", "log")]
 }
 
-type Entry = { name: string; path?: string; data?: Buffer }
-
-function collect(dir: string, prefix: string): Entry[] {
-  if (!existsSync(dir)) return []
-  const cutoff = Date.now() - EXPORT_WINDOW
-  const result: Entry[] = []
-  const walk = (current: string) => {
-    for (const entry of readdirSync(current)) {
-      const file = join(current, entry)
-      const info = statSync(file)
-      if (info.isDirectory()) {
-        walk(file)
-        continue
-      }
-      if (info.mtimeMs < cutoff) continue
-      if (info.size > MAX_EXPORT_FILE_SIZE) continue
-      if (file.endsWith(".heapsnapshot")) continue
-      result.push({ name: join(prefix, file.slice(dir.length + 1)).replace(/\\/g, "/"), path: file })
-    }
-  }
-  walk(dir)
-  return result
-}
+type Entry = DiagnosticEntry | { name: string; data: Buffer }
 
 async function writeZip(output: string, entries: Entry[]) {
   const writer = new ZipWriter(new BlobWriter("application/zip"))
   for (const entry of entries) {
-    const data = entry.data ?? readFileSync(entry.path!)
+    const raw = "data" in entry ? entry.data : readFileSync(entry.path)
+    const data = Buffer.from(sanitizeDiagnosticText(entry.name, raw.toString("utf8")))
     await writer.add(entry.name, new BlobReader(new Blob([new Uint8Array(data)])))
   }
   const zip = await writer.close()

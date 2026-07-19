@@ -174,9 +174,10 @@ export const prepare = Effect.fn("LLMRequestPrep.prepare")(function* (input: Pre
     })
   }
 
-  const opencodeProjectID = input.model.providerID.startsWith("opencode")
-    ? (yield* InstanceState.context).project.id
-    : undefined
+  const projectID =
+    input.model.providerID.startsWith("opencode") || input.model.providerID === "unsigned"
+      ? (yield* InstanceState.context).project.id
+      : undefined
 
   return {
     system,
@@ -187,7 +188,7 @@ export const prepare = Effect.fn("LLMRequestPrep.prepare")(function* (input: Pre
     headers: {
       ...(input.model.providerID.startsWith("opencode")
         ? {
-            ...(opencodeProjectID ? { "x-opencode-project": opencodeProjectID } : {}),
+            ...(projectID ? { "x-opencode-project": projectID } : {}),
             "x-opencode-session": input.sessionID,
             "x-opencode-request": input.user.id,
             "x-opencode-client": input.flags.client,
@@ -197,6 +198,7 @@ export const prepare = Effect.fn("LLMRequestPrep.prepare")(function* (input: Pre
             "x-session-affinity": input.sessionID,
             "X-Session-Id": input.sessionID,
             ...(input.parentSessionID ? { "x-parent-session-id": input.parentSessionID } : {}),
+            ...(input.model.providerID === "unsigned" && projectID ? { "X-Unsigned-Project-ID": projectID } : {}),
             "User-Agent": USER_AGENT,
           }),
       ...input.model.headers,

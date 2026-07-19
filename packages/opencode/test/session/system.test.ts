@@ -90,6 +90,27 @@ describe("session.system", () => {
     )
   })
 
+  test("all model prompt branches use unsigned identity without upstream product links", () => {
+    const modelIDs = [
+      "meta/muse-spark-preview",
+      "gpt-4.1",
+      "gpt-5.5",
+      "gpt-5-codex",
+      "gemini-3-pro",
+      "claude-sonnet-4",
+      "trinity-large",
+      "kimi-k2",
+      "unknown-model",
+    ]
+
+    for (const id of modelIDs) {
+      const prompt = SystemPrompt.provider({ api: { id } } as Provider.Model)[0]
+      expect(prompt).toContain("unsigned code")
+      expect(prompt).not.toContain("github.com/anomalyco/opencode")
+      expect(prompt).not.toContain("opencode.ai/docs")
+    }
+  })
+
   it.effect("skills output is sorted by name and stable across calls", () =>
     Effect.gen(function* () {
       const prompt = yield* SystemPrompt.Service

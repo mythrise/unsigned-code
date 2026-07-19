@@ -11,6 +11,30 @@ import {
 import { ServerScope } from "@/utils/server-scope"
 
 describe("resolveServerList", () => {
+  test("locks desktop startup to the built-in sidecar and ignores persisted or WSL servers", () => {
+    const local = {
+      type: "sidecar",
+      variant: "base",
+      http: { url: "http://127.0.0.1:4096" },
+    } as const
+
+    const list = resolveServerList({
+      lockToBuiltin: true,
+      stored: [{ url: "https://server.example.test" }],
+      props: [
+        local,
+        {
+          type: "sidecar",
+          variant: "wsl",
+          distro: "Debian",
+          http: { url: "http://127.0.0.1:4097" },
+        },
+      ],
+    })
+
+    expect(list).toEqual([local])
+  })
+
   test("lets startup auth_token credentials override a persisted same-url server", () => {
     const list = resolveServerList({
       stored: [{ url: "https://server.example.test" }],

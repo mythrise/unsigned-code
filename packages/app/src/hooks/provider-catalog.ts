@@ -25,3 +25,14 @@ export function selectProviderCatalog(input: ProviderCatalogInput) {
   if (input.explicit) return emptyProviderCatalog
   return input.global
 }
+
+export function selectUnsignedProviderCatalog(catalog: NormalizedProviderListResponse): NormalizedProviderListResponse {
+  const unsigned = catalog.all.get("unsigned")
+  if (!unsigned) return emptyProviderCatalog
+  const model = catalog.default.unsigned
+  return {
+    all: new Map([["unsigned", unsigned]]),
+    connected: catalog.connected.includes("unsigned") ? ["unsigned"] : [],
+    default: model ? { unsigned: model } : {},
+  }
+}

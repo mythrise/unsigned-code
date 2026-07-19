@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
 import { ProviderTransform } from "@/provider/transform"
 import { LLMRequestPrep } from "@/session/llm/request"
+import { InstanceRef } from "@/effect/instance-ref"
 import { ProviderV2 } from "@opencode-ai/core/provider"
 import { ModelV2 } from "@opencode-ai/core/model"
 import { ModelsDev } from "@opencode-ai/core/models-dev"
@@ -494,6 +495,59 @@ describe("ProviderTransform.options - gpt-5 textVerbosity", () => {
     expect(result.params.options.reasoningSummary).toBeUndefined()
     expect(result.params.options.include).toBeUndefined()
     expect(result.tools.lookup.strict).toBe(false)
+  })
+
+  test("unsigned requests include the current project ID for quota enforcement", async () => {
+    const model = {
+      ...createGpt5Model("gpt-5.6-sol"),
+      id: "gpt-5.6-sol",
+      providerID: "unsigned",
+      api: {
+        id: "gpt-5.6-sol",
+        url: "https://newapi.54-249-214-114.sslip.io/v1",
+        npm: "@ai-sdk/openai-compatible",
+      },
+    }
+    const result = await Effect.runPromise(
+      LLMRequestPrep.prepare({
+        user: {
+          id: "msg_user-test",
+          sessionID,
+          role: "user",
+          time: { created: Date.now() },
+          agent: "test",
+          model: { providerID: "unsigned", modelID: "gpt-5.6-sol" },
+        } as any,
+        sessionID,
+        model,
+        agent: {
+          name: "test",
+          mode: "primary",
+          options: {},
+          permission: [],
+        } as any,
+        system: [],
+        messages: [{ role: "user", content: "Hello" }],
+        tools: {},
+        provider: { id: "unsigned", options: {} } as any,
+        auth: undefined,
+        plugin: {
+          trigger: (_name: string, _input: unknown, output: unknown) => Effect.succeed(output),
+          list: () => Effect.succeed([]),
+          init: () => Effect.void,
+        } as any,
+        flags: { outputTokenMax: 32_000, client: "test" } as any,
+        isWorkflow: false,
+      }).pipe(
+        Effect.provideService(InstanceRef, {
+          directory: "/workspace/repository",
+          worktree: "/workspace/repository",
+          project: { id: "project_unsigned_123" } as any,
+        }),
+      ),
+    )
+
+    expect((result.headers as Record<string, string>)["X-Unsigned-Project-ID"]).toBe("project_unsigned_123")
   })
 
   test("gpt-5.1 should have textVerbosity set to low", () => {

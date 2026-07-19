@@ -17,6 +17,63 @@
   font-style: normal;
 }
 
+/* Native skin layer. It is deliberately outside the interaction tree: skins
+ * add atmosphere without intercepting editor, terminal, or navigation input. */
+#root {
+  position: relative;
+  isolation: isolate;
+}
+
+.unsigned-skin-layer,
+.unsigned-skin-scrim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    background-image 220ms ease;
+}
+
+.unsigned-skin-layer {
+  z-index: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: 0.52;
+  filter: saturate(0.86) contrast(1.04);
+}
+
+.unsigned-skin-scrim {
+  z-index: 0;
+  background: linear-gradient(90deg, rgba(6, 7, 9, 0.92) 0%, rgba(6, 7, 9, 0.76) 58%, rgba(6, 7, 9, 0.62) 100%);
+}
+
+#root > :not(.unsigned-skin-layer):not(.unsigned-skin-scrim) {
+  position: relative;
+  z-index: 1;
+}
+
+/* SkinBackgroundLayer uses toggleAttribute(), so the state is represented by
+ * attribute presence (not a string value). */
+html[data-unsigned-skin-active] {
+  /* Keep the silver-black system readable while letting the art breathe
+   * through large surfaces. The values are intentionally conservative. */
+  --background-base: rgba(10, 11, 14, 0.88);
+  --background-stronger: rgba(17, 19, 24, 0.84);
+  --v2-background-bg-deep: rgba(7, 8, 11, 0.84);
+  --v2-background-bg-base: rgba(12, 14, 18, 0.84);
+  --v2-background-bg-layer-01: rgba(20, 23, 29, 0.82);
+  --v2-background-bg-layer-02: rgba(28, 32, 40, 0.78);
+  --v2-background-bg-layer-03: rgba(39, 44, 54, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unsigned-skin-layer,
+  .unsigned-skin-scrim {
+    transition: none;
+  }
+}
+
 @media (display-mode: standalone) {
   /* WebKit excludes safe-area insets from dvh in installed apps. */
   #root {

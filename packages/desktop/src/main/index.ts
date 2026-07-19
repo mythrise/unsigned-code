@@ -6,7 +6,7 @@ import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { getCACertificates, setDefaultCACertificates } from "node:tls"
 import type { Event } from "electron"
-import { app } from "electron"
+import { app, session } from "electron"
 
 import { Deferred, Effect, Fiber } from "effect"
 import contextMenu from "electron-context-menu"
@@ -16,7 +16,8 @@ import { checkAppExists, resolveAppPath } from "./apps"
 import { CHANNEL } from "./constants"
 import { registerIpcHandlers, sendDeepLinks, sendMenuCommand } from "./ipc"
 import { forwardInitializationFailure } from "./initialization"
-import { exportDebugLogs, initCrashReporter, initLogging, startNetLog, write as writeLog } from "./logging"
+import { exportDebugLogs, initCrashReporter, initLogging, write as writeLog } from "./logging"
+import { safeUrlForLog } from "./log-redaction"
 import { parseMarkdown } from "./markdown"
 import { createMenu } from "./menu"
 import {
@@ -46,20 +47,24 @@ import {
 import { createWslServersController } from "./wsl/servers"
 import { registerWslIpcHandlers } from "./wsl/ipc"
 import { spawnWslSidecar } from "./wsl/sidecar"
-import { migrate } from "./migrate"
 import { cleanupStoreFiles } from "./store-cleanup"
+import { applyProxyPortToEnv, getProxyPort, setProxyPort } from "./proxy-port"
+import { UnsignedAccountController, syncLocalUnsignedAuth } from "./unsigned-account"
+import { closeUnsignedLoginWindow, showUnsignedLoginWindow } from "./unsigned-login-window"
+import { createUnsignedStartupGate } from "./unsigned-startup-gate"
 
 const APP_NAMES: Record<string, string> = {
-  dev: "OpenCode Dev",
-  beta: "OpenCode Beta",
-  prod: "OpenCode",
+  dev: "unsigned code Dev",
+  beta: "unsigned code Beta",
+  prod: "unsigned code",
 }
 const APP_IDS: Record<string, string> = {
-  dev: "ai.opencode.desktop.dev",
-  beta: "ai.opencode.desktop.beta",
-  prod: "ai.opencode.desktop",
+  dev: "io.unsigned.desktop.dev",
+  beta: "io.unsigned.desktop.beta",
+  prod: "io.unsigned.desktop",
 }
 const TEST_ONBOARDING = process.env.OPENCODE_TEST_ONBOARDING === "1"
+const WSL_ENABLED = false
 const jsCallStackFeature = "DocumentPolicyIncludeJSCallStacksInCrashReports"
 
 let logger: ReturnType<typeof initLogging>
@@ -77,10 +82,11 @@ function useEnvProxy() {
 }
 
 function emitDeepLinks(urls: string[]) {
-  if (urls.length === 0) return
-  pendingDeepLinks.push(...urls)
+  const accepted = urls.filter((url) => url.startsWith("unsigned://"))
+  if (accepted.length === 0) return
+  pendingDeepLinks.push(...accepted)
   const win = getLastFocusedWindow()
-  if (win) sendDeepLinks(win, urls)
+  if (win) sendDeepLinks(win, accepted)
 }
 
 async function killSidecar() {
@@ -120,11 +126,11 @@ const main = Effect.gen(function* () {
 
   process.env.OPENCODE_DISABLE_EMBEDDED_WEB_UI = "true"
 
-  const appId = app.isPackaged ? APP_IDS[CHANNEL] : "ai.opencode.desktop.dev"
+  const appId = app.isPackaged ? APP_IDS[CHANNEL] : "io.unsigned.desktop.dev"
   const onboardingTestRoot = ((): string | undefined => {
     if (!TEST_ONBOARDING) return
 
-    const root = join(tmpdir(), `opencode-onboarding-${randomUUID()}`)
+    const root = join(tmpdir(), `unsigned-onboarding-${randomUUID()}`)
     rmSync(root, { recursive: true, force: true })
     ;["data", "config", "cache", "state", "desktop", "session"].forEach((dir) =>
       mkdirSync(join(root, dir), { recursive: true }),
@@ -136,7 +142,7 @@ const main = Effect.gen(function* () {
     process.env.XDG_STATE_HOME = join(root, "state")
     return root
   })()
-  app.setName(app.isPackaged ? APP_NAMES[CHANNEL] : "OpenCode Dev")
+  app.setName(app.isPackaged ? APP_NAMES[CHANNEL] : "unsigned code Dev")
   app.setAppUserModelId(appId)
   app.setPath(
     "userData",
@@ -146,6 +152,9 @@ const main = Effect.gen(function* () {
   initializeOldLayoutEligibility(app.getPath("userData"))
   logger = initLogging()
   initCrashReporter()
+  const proxyPort = getProxyPort()
+  const proxyUrl = applyProxyPortToEnv(proxyPort)
+  if (proxyUrl) app.commandLine.appendSwitch("proxy-server", proxyUrl)
 
   const wslServers = createWslServersController(
     app.getVersion(),
@@ -184,26 +193,28 @@ const main = Effect.gen(function* () {
     version: app.getVersion(),
     packaged: app.isPackaged,
     onboardingTest: Boolean(onboardingTestRoot),
+    proxyPort,
   })
 
   ensureLoopbackNoProxy()
   useEnvProxy()
-  app.commandLine.appendSwitch("proxy-bypass-list", "<-loopback>")
+  app.commandLine.appendSwitch("proxy-bypass-list", proxyUrl ? "localhost;127.0.0.1;[::1]" : "<-loopback>")
   const features = app.commandLine.getSwitchValue("enable-features")
   app.commandLine.appendSwitch("enable-features", features ? `${jsCallStackFeature},${features}` : jsCallStackFeature)
-  if (!app.isPackaged) app.commandLine.appendSwitch("remote-debugging-port", "9222")
+  if (!app.isPackaged)
+    app.commandLine.appendSwitch("remote-debugging-port", process.env.OPENCODE_REMOTE_DEBUGGING_PORT ?? "9222")
 
   if (!app.requestSingleInstanceLock()) {
     app.quit()
     return
   }
 
-  preferAppEnv(app.getPath("userData"))
+  preferAppEnv()
 
   app.on("second-instance", (_event: Event, argv: string[]) => {
-    const urls = argv.filter((arg: string) => arg.startsWith("opencode://"))
+    const urls = argv.filter((arg: string) => arg.startsWith("unsigned://"))
     if (urls.length) {
-      logger.log("deep link received via second-instance", { urls })
+      logger.log("deep link received via second-instance", { urls: urls.map(safeUrlForLog) })
       emitDeepLinks(urls)
     }
     const win = getLastFocusedWindow()
@@ -215,7 +226,7 @@ const main = Effect.gen(function* () {
 
   app.on("open-url", (event: Event, url: string) => {
     event.preventDefault()
-    logger.log("deep link received via open-url", { url })
+    logger.log("deep link received via open-url", { url: safeUrlForLog(url) })
     emitDeepLinks([url])
   })
 
@@ -252,7 +263,6 @@ const main = Effect.gen(function* () {
 
   yield* Effect.promise(() => app.whenReady())
 
-  if (!TEST_ONBOARDING) migrate()
   yield* Effect.promise(() => cleanupStoreFiles(app.getPath("userData"))).pipe(
     Effect.tap((result) =>
       Effect.sync(() => {
@@ -266,10 +276,59 @@ const main = Effect.gen(function* () {
       }),
     ),
   )
-  app.setAsDefaultProtocolClient("opencode")
+  app.setAsDefaultProtocolClient("unsigned")
   registerRendererProtocol()
   setDockIcon()
   const updater = setupAutoUpdater(stopSidecars)
+  const unsignedAccountSession = session.fromPartition("persist:unsigned-account")
+  const unsignedAccount = new UnsignedAccountController({
+    fetchAccount: (input, init) => unsignedAccountSession.fetch(input, init),
+    syncProviderAuth: async (key) => {
+      const ready = await Effect.runPromise(Deferred.await(serverReady))
+      await syncLocalUnsignedAuth(ready, key)
+    },
+  })
+  let mainWindowsStarted = false
+  const showMainWindows = () => {
+    if (mainWindowsStarted) return
+    mainWindowsStarted = true
+    const windows = restoreMainWindows()
+    closeUnsignedLoginWindow()
+    if (!windows.length) return
+    createMenu({
+      trigger: (id) => {
+        const win = getLastFocusedWindow()
+        if (win) sendMenuCommand(win, id)
+      },
+      checkForUpdates: () => {
+        void showUpdaterDialog(updater, true)
+      },
+      relaunch,
+    })
+  }
+  let startupGate: ReturnType<typeof createUnsignedStartupGate>
+  const showLoginState = (state: ReturnType<UnsignedAccountController["state"]>) => {
+    showUnsignedLoginWindow({
+      state,
+      getProxyPort,
+      setProxyPort,
+      resolveAccount: () => startupGate.resolve(),
+      relaunch,
+      onClosed: () => {
+        if (!startupGate.isReleased()) app.quit()
+      },
+    })
+  }
+  startupGate = createUnsignedStartupGate({
+    bootstrap: () => unsignedAccount.bootstrap(),
+    showLogin: showLoginState,
+    showMain: showMainWindows,
+  })
+  showLoginState({
+    status: "signed-out",
+    externalTokens: [],
+    message: "正在验证 unsigned 账户…",
+  })
   registerIpcHandlers({
     killSidecar: () => killSidecar(),
     relaunch,
@@ -285,6 +344,8 @@ const main = Effect.gen(function* () {
     consumeInitialDeepLinks: () => pendingDeepLinks.splice(0),
     getDefaultServerUrl: () => getDefaultServerUrl(),
     setDefaultServerUrl: (url) => setDefaultServerUrl(url),
+    getProxyPort,
+    setProxyPort,
     isFirstLaunchOnboardingPending,
     finishFirstLaunchOnboarding,
     isOldLayoutEligible,
@@ -298,19 +359,13 @@ const main = Effect.gen(function* () {
     setBackgroundColor: (color) => setBackgroundColor(color),
     exportDebugLogs: () => exportDebugLogs(),
     recordFatalRendererError: (error) => writeLog("renderer", "fatal renderer error", { ...error }, "error"),
+    unsignedAccount,
   })
-  registerWslIpcHandlers(wslServers)
+  registerWslIpcHandlers(wslServers, WSL_ENABLED)
   void updater.start()
   const updateTimer = setInterval(() => void updater.check(), 10 * 60 * 1000)
   updateTimer.unref()
   app.once("will-quit", () => clearInterval(updateTimer))
-  yield* Effect.promise(() => startNetLog()).pipe(
-    Effect.catch((error) =>
-      Effect.sync(() => {
-        logger.warn("failed to start net log", error)
-      }),
-    ),
-  )
 
   const port = yield* Effect.gen(function* () {
     const fromEnv = process.env.OPENCODE_PORT
@@ -361,7 +416,7 @@ const main = Effect.gen(function* () {
       password,
     })
 
-    if (process.platform === "win32") {
+    if (WSL_ENABLED && process.platform === "win32") {
       void wslServers.initialize().catch((error) => logger.error("wsl server initialization failed", error))
     }
 
@@ -376,24 +431,10 @@ const main = Effect.gen(function* () {
 
     logger.log("loading task finished")
   }).pipe(forwardInitializationFailure(serverReady), Effect.forkChild)
+  const startupGateTask = yield* Effect.promise(() => startupGate.resolve()).pipe(Effect.forkChild)
 
   yield* Fiber.await(loadingTask)
-
-  const windows = restoreMainWindows()
-  if (windows.length) {
-    createMenu({
-      trigger: (id) => {
-        const win = getLastFocusedWindow()
-        if (win) sendMenuCommand(win, id)
-      },
-      checkForUpdates: () => {
-        void showUpdaterDialog(updater, true)
-      },
-      relaunch: () => {
-        relaunch()
-      },
-    })
-  }
+  yield* Fiber.join(startupGateTask)
 })
 
 Effect.runFork(main)

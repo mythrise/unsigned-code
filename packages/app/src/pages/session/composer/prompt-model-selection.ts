@@ -23,7 +23,9 @@ export function createPromptModelSelection(input: { agent: () => { model?: Model
   const configured = () => {
     const value = sync().data.config.model
     if (!value) return
-    const [providerID, modelID] = value.split("/")
+    const [providerID, ...modelParts] = value.split("/")
+    const modelID = modelParts.join("/")
+    if (!providerID || !modelID) return
     const model = { providerID, modelID }
     if (valid(model)) return model
   }

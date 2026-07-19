@@ -69,7 +69,7 @@ const notify: Platform["notify"] = async (title, description, href) => {
 
   const notification = new Notification(title, {
     body: description ?? "",
-    icon: "https://opencode.ai/favicon-96x96-v3.png",
+    icon: new URL("/assets/unsigned-logo-mark.png", window.location.href).href,
   })
 
   notification.onclick = () => {

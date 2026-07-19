@@ -6,6 +6,8 @@ import { getLogger } from "./logging"
 import { getUserShell, loadShellEnv } from "./shell-env"
 import { getStore } from "./store"
 import { DEFAULT_SERVER_URL_KEY } from "./store-keys"
+import { applyUnsignedRuntimeGuards, buildUnsignedConfigContent, UNSIGNED_BASE_URL } from "./unsigned-provider"
+import { sidecarXdgEnv } from "./sidecar-xdg"
 
 export type HealthCheck = { wait: Promise<void> }
 
@@ -41,14 +43,13 @@ export function setDefaultServerUrl(url: string | null) {
   getStore().delete(DEFAULT_SERVER_URL_KEY)
 }
 
-export function preferAppEnv(userDataPath: string) {
+export function preferAppEnv() {
   const shell = process.platform === "win32" ? null : getUserShell()
   Object.assign(process.env, {
     ...(shell ? loadShellEnv(shell, getLogger()) : null),
     OPENCODE_EXPERIMENTAL_ICON_DISCOVERY: "true",
     OPENCODE_EXPERIMENTAL_FILEWATCHER: "true",
     OPENCODE_CLIENT: "desktop",
-    XDG_STATE_HOME: process.env.XDG_STATE_HOME ?? userDataPath,
   })
 }
 
@@ -59,9 +60,10 @@ export async function spawnLocalServer(
   options: SpawnLocalServerOptions,
 ) {
   const sidecar = join(dirname(fileURLToPath(import.meta.url)), "sidecar.js")
+  const env = await createSidecarEnv(options.userDataPath)
   const child = utilityProcess.fork(sidecar, [], {
     cwd: process.cwd(),
-    env: createSidecarEnv(),
+    env,
     serviceName: SIDECAR_SERVICE_NAME,
     stdio: "pipe",
   })
@@ -207,13 +209,27 @@ export async function checkHealth(url: string, password?: string | null): Promis
   }
 }
 
-function createSidecarEnv(): Record<string, string> {
+async function createSidecarEnv(userDataPath: string): Promise<Record<string, string>> {
   const env = Object.fromEntries(
     Object.entries(process.env).flatMap(([key, value]) => (value === undefined ? [] : [[key, String(value)]])),
   )
   delete env.DEBUG
   if (process.platform === "linux") delete env.LD_PRELOAD
   if (!app.isPackaged) env.OPENCODE_DISABLE_CHANNEL_DB = "1"
+  Object.assign(env, sidecarXdgEnv(userDataPath, env))
+  applyUnsignedRuntimeGuards(env)
+  const unsigned = await buildUnsignedConfigContent(env.OPENCODE_CONFIG_CONTENT)
+  env.OPENCODE_CONFIG_CONTENT = unsigned.content
+  env.OPENCODE_UNSIGNED_MODEL_IDS = JSON.stringify(unsigned.modelIDs)
+  env.OPENCODE_UNSIGNED_BASE_URL = UNSIGNED_BASE_URL
+  if (unsigned.source === "fallback") {
+    getLogger().warn("failed to load unsigned provider pricing; using fallback models", {
+      error: unsigned.error,
+      models: unsigned.modelIDs,
+    })
+  } else {
+    getLogger().info("loaded unsigned provider pricing", { models: unsigned.modelIDs.length })
+  }
   return env
 }
 

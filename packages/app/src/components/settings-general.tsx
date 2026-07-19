@@ -31,6 +31,8 @@ import { decode64 } from "@/utils/base64"
 import { playSoundById, SOUND_OPTIONS } from "@/utils/sound"
 import { Link } from "./link"
 import { SettingsList } from "./settings-list"
+import { createProxyPortSetting } from "./proxy-port-setting"
+import { showToast } from "@/utils/toast"
 
 let demoSoundState = {
   cleanup: undefined as (() => void) | undefined,
@@ -87,11 +89,26 @@ export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const permission = usePermission()
   const platform = usePlatform()
+  const proxyPort = createProxyPortSetting(platform)
   const dialog = useDialog()
   const params = useParams()
   const settings = useSettings()
 
   const updater = useUpdaterAction()
+
+  const saveProxyPort = () => {
+    void proxyPort
+      .save()
+      .then(() => {
+        showToast({ title: "梯子转发端口已保存", description: "重启 unsigned code 后生效。" })
+      })
+      .catch((error) => {
+        showToast({
+          title: "代理设置保存失败",
+          description: error instanceof Error ? error.message : String(error),
+        })
+      })
+  }
 
   const linux = createMemo(() => platform.platform === "desktop" && platform.os === "linux")
   const dir = createMemo(() => decode64(params.dir))
@@ -298,7 +315,7 @@ export const SettingsGeneral: Component = () => {
       <SettingsList>
         <SettingsRow
           title={language.t("settings.general.row.language.title")}
-          description={language.t("settings.general.row.language.description")}
+          description="更改 unsigned code 的显示语言"
         >
           <Select
             data-action="settings-language"
@@ -312,7 +329,47 @@ export const SettingsGeneral: Component = () => {
             triggerVariant="settings"
           />
         </SettingsRow>
-
+        <SettingsRow
+          wideControl
+          title="梯子转发端口"
+          description="固定通过本机 127.0.0.1 转发；输入 1–65535，留空则关闭代理。"
+        >
+          <div class="flex w-full max-w-[300px] min-w-0 flex-col items-end gap-2" data-action="settings-proxy-port">
+            <div class="flex w-full min-w-0 flex-wrap items-start justify-end gap-2">
+              <div class="min-w-32 flex-1">
+                <TextField
+                  value={proxyPort.input()}
+                  onChange={proxyPort.setInput}
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="例如 7890"
+                  label="梯子转发端口"
+                  hideLabel
+                  error={proxyPort.error()}
+                  disabled={!proxyPort.ready() || !proxyPort.supported()}
+                />
+              </div>
+              <div class="shrink-0">
+                <Button
+                  size="small"
+                  variant="secondary"
+                  disabled={!proxyPort.dirty() || proxyPort.saving()}
+                  onClick={saveProxyPort}
+                >
+                  {proxyPort.saving() ? "保存中…" : "保存"}
+                </Button>
+              </div>
+            </div>
+            <Show when={proxyPort.restartRequired()}>
+              <div class="flex w-full flex-wrap items-center justify-end gap-2 text-12-regular text-text-weak">
+                <span>需要重启后生效</span>
+                <Button size="small" variant="ghost" onClick={() => void proxyPort.restart()}>
+                  立即重启
+                </Button>
+              </div>
+            </Show>
+          </div>
+        </SettingsRow>
         <SettingsRow
           title={language.t("command.permissions.autoaccept.enable")}
           description={language.t("toast.permissions.autoaccept.on.description")}
@@ -456,48 +513,50 @@ export const SettingsGeneral: Component = () => {
       <h3 class="text-14-medium text-text-strong pb-2">{language.t("settings.general.section.appearance")}</h3>
 
       <SettingsList>
-        <SettingsRow
-          title={language.t("settings.general.row.colorScheme.title")}
-          description={language.t("settings.general.row.colorScheme.description")}
-        >
-          <Select
-            data-action="settings-color-scheme"
-            options={colorSchemeOptions()}
-            current={colorSchemeOptions().find((o) => o.value === theme.colorScheme())}
-            value={(o) => o.value}
-            label={(o) => o.label}
-            onSelect={(option) => option && theme.setColorScheme(option.value)}
-            variant="secondary"
-            size="small"
-            triggerVariant="settings"
-            triggerStyle={{ "min-width": "220px" }}
-          />
-        </SettingsRow>
+        <Show when={!theme.locked()}>
+          <SettingsRow
+            title={language.t("settings.general.row.colorScheme.title")}
+            description={language.t("settings.general.row.colorScheme.description")}
+          >
+            <Select
+              data-action="settings-color-scheme"
+              options={colorSchemeOptions()}
+              current={colorSchemeOptions().find((o) => o.value === theme.colorScheme())}
+              value={(o) => o.value}
+              label={(o) => o.label}
+              onSelect={(option) => option && theme.setColorScheme(option.value)}
+              variant="secondary"
+              size="small"
+              triggerVariant="settings"
+              triggerStyle={{ "min-width": "220px" }}
+            />
+          </SettingsRow>
 
-        <SettingsRow
-          title={language.t("settings.general.row.theme.title")}
-          description={
-            <>
-              {language.t("settings.general.row.theme.description")}{" "}
-              <Link href="https://opencode.ai/docs/themes/">{language.t("common.learnMore")}</Link>
-            </>
-          }
-        >
-          <Select
-            data-action="settings-theme"
-            options={themeOptions()}
-            current={themeOptions().find((o) => o.id === theme.themeId())}
-            value={(o) => o.id}
-            label={(o) => o.name}
-            onSelect={(option) => {
-              if (!option) return
-              theme.setTheme(option.id)
-            }}
-            variant="secondary"
-            size="small"
-            triggerVariant="settings"
-          />
-        </SettingsRow>
+          <SettingsRow
+            title={language.t("settings.general.row.theme.title")}
+            description={
+              <>
+                {language.t("settings.general.row.theme.description")}{" "}
+                <Link href="https://newapi.54-249-214-114.sslip.io/docs">{language.t("common.learnMore")}</Link>
+              </>
+            }
+          >
+            <Select
+              data-action="settings-theme"
+              options={themeOptions()}
+              current={themeOptions().find((o) => o.id === theme.themeId())}
+              value={(o) => o.id}
+              label={(o) => o.name}
+              onSelect={(option) => {
+                if (!option) return
+                theme.setTheme(option.id)
+              }}
+              variant="secondary"
+              size="small"
+              triggerVariant="settings"
+            />
+          </SettingsRow>
+        </Show>
 
         <SettingsRow
           title={language.t("settings.general.row.uiFont.title")}
@@ -777,16 +836,31 @@ interface SettingsRowProps {
   title: string | JSX.Element
   description: string | JSX.Element
   children: JSX.Element
+  wideControl?: boolean
 }
 
 const SettingsRow: Component<SettingsRowProps> = (props) => {
   return (
-    <div class="flex flex-wrap items-center gap-4 py-3 border-b border-border-weak-base last:border-none sm:flex-nowrap">
+    <div
+      classList={{
+        "flex flex-wrap items-center gap-4 py-3 border-b border-border-weak-base last:border-none": true,
+        "sm:flex-nowrap": !props.wideControl,
+        "md:flex-nowrap": !!props.wideControl,
+      }}
+    >
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="text-14-medium text-text-strong">{props.title}</span>
         <span class="text-12-regular text-text-weak">{props.description}</span>
       </div>
-      <div class="flex w-full justify-end sm:w-auto sm:shrink-0">{props.children}</div>
+      <div
+        classList={{
+          "flex min-w-0 w-full justify-end": true,
+          "sm:w-auto sm:shrink-0": !props.wideControl,
+          "md:w-auto md:shrink-0": !!props.wideControl,
+        }}
+      >
+        {props.children}
+      </div>
     </div>
   )
 }
