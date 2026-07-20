@@ -14,8 +14,8 @@ The workflow verifies App, Desktop, and the changed OpenCode runtime areas befor
 ## Unsigned test releases
 
 When signing secrets are absent, the workflow still produces test installers. macOS uses an ad-hoc signature and is
-not notarized; Windows produces an unsigned NSIS installer. The GitHub Release notes and per-platform status files
-state this explicitly.
+not notarized; Windows produces an unsigned NSIS installer. The GitHub Release notes and Actions job summaries state
+this explicitly.
 
 Local Apple Silicon test build:
 

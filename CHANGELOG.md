@@ -20,6 +20,7 @@
 ### Fixed
 
 - Added arbitrary member creation to custom Agent teams.
+- Kept the saved desktop proxy port authoritative when the login Shell exposes older proxy variables.
 - Prevented proxy settings from overlapping at narrow desktop widths.
 - Prevented resource pages from overwriting the desktop's last-active workspace route.
 - Ignored normal Electron `ERR_ABORTED` navigation cancellation instead of showing a false offline recovery state.
@@ -28,6 +29,8 @@
 
 - Disabled upstream OpenCode session sharing in runtime and configuration so conversations and code diffs cannot be
   uploaded to `opncd.ai`.
+- Locked provider and model transport settings to the unsigned endpoint and trusted OpenAI-compatible SDK, removing
+  project-level endpoint, SDK, credential, header, option, and variant overrides before model resolution.
 - Isolated login cookies, blocked account-window downloads and unsafe navigation, redacted diagnostic logs, and
   removed upstream workflows with write permissions or automated Issue/PR actions.
 - Added third-party notices and ignored production environment files and signing credentials.
