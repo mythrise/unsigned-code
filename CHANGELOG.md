@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.0-beta.2] - 2026-07-20
+
+### Fixed
+
+- Corrected the public brand from `unsigned` to `unansigned` across the desktop shell, relay surfaces, documentation,
+  model prompts, translations, product metadata, and installer filenames while preserving existing provider IDs and
+  deep-link compatibility.
+- Rebuilt the new-session wordmark in the original OpenCode modular SVG style and centered it independently of the
+  decorative Klein bottle.
+- Added a visual regression test that holds the wordmark to within one pixel of the workspace center.
+
 ## [0.1.0-beta.1] - 2026-07-19
 
 ### Added

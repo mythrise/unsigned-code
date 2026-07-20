@@ -1,7 +1,7 @@
 {
   "name": "@unsigned-code/desktop",
   "private": true,
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "unansigned 中转站原生 AI 编程桌面端",
   "type": "module",
   "license": "MIT",
