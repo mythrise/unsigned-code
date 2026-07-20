@@ -8,6 +8,7 @@ type Probe = { type: "Loaded"; value: Record<string, string> } | { type: "Timeou
 type ShellEnvLogger = {
   log: (message: string) => void
 }
+type AppEnv = Record<string, string | undefined>
 
 export function resolveUserShell(envShell: string | undefined, loginShell: string | null | undefined) {
   const resolvedLoginShell = loginShell && loginShell !== "unknown" ? loginShell : undefined
@@ -93,9 +94,18 @@ export function loadShellEnv(shell: string, logger: ShellEnvLogger) {
   return null
 }
 
-export function mergeShellEnv(shell: Record<string, string> | null, env: Record<string, string>) {
+export function mergeShellEnv(shell: Record<string, string> | null, env: AppEnv) {
   return {
     ...shell,
     ...env,
   }
+}
+
+export function mergeDesktopEnv(shell: Record<string, string> | null, env: AppEnv) {
+  return mergeShellEnv(shell, {
+    ...env,
+    OPENCODE_EXPERIMENTAL_ICON_DISCOVERY: "true",
+    OPENCODE_EXPERIMENTAL_FILEWATCHER: "true",
+    OPENCODE_CLIENT: "desktop",
+  })
 }

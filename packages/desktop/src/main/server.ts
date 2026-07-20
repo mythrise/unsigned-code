@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { app, utilityProcess } from "electron"
 import type { Details } from "electron"
 import { getLogger } from "./logging"
-import { getUserShell, loadShellEnv } from "./shell-env"
+import { getUserShell, loadShellEnv, mergeDesktopEnv } from "./shell-env"
 import { getStore } from "./store"
 import { DEFAULT_SERVER_URL_KEY } from "./store-keys"
 import { applyUnsignedRuntimeGuards, buildUnsignedConfigContent, UNSIGNED_BASE_URL } from "./unsigned-provider"
@@ -45,12 +45,8 @@ export function setDefaultServerUrl(url: string | null) {
 
 export function preferAppEnv() {
   const shell = process.platform === "win32" ? null : getUserShell()
-  Object.assign(process.env, {
-    ...(shell ? loadShellEnv(shell, getLogger()) : null),
-    OPENCODE_EXPERIMENTAL_ICON_DISCOVERY: "true",
-    OPENCODE_EXPERIMENTAL_FILEWATCHER: "true",
-    OPENCODE_CLIENT: "desktop",
-  })
+  const shellEnv = shell ? loadShellEnv(shell, getLogger()) : null
+  Object.assign(process.env, mergeDesktopEnv(shellEnv, process.env))
 }
 
 export async function spawnLocalServer(

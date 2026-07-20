@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { isNushell, mergeShellEnv, parseShellEnv, resolveUserShell } from "./shell-env"
+import { isNushell, mergeDesktopEnv, mergeShellEnv, parseShellEnv, resolveUserShell } from "./shell-env"
 
 describe("shell env", () => {
   test("parseShellEnv supports null-delimited pairs", () => {
@@ -31,6 +31,31 @@ describe("shell env", () => {
 
     expect(env.PATH).toBe("/desktop/path")
     expect(env.HOME).toBe("/tmp/home")
+    expect(env.OPENCODE_CLIENT).toBe("desktop")
+  })
+
+  test("desktop env keeps the saved proxy port when the login shell has an older proxy", () => {
+    const env = mergeDesktopEnv(
+      {
+        HTTP_PROXY: "http://127.0.0.1:7890",
+        HTTPS_PROXY: "http://127.0.0.1:7890",
+        http_proxy: "http://127.0.0.1:7890",
+        https_proxy: "http://127.0.0.1:7890",
+        SHELL_ONLY: "loaded",
+      },
+      {
+        HTTP_PROXY: "http://127.0.0.1:7897",
+        HTTPS_PROXY: "http://127.0.0.1:7897",
+        http_proxy: "http://127.0.0.1:7897",
+        https_proxy: "http://127.0.0.1:7897",
+      },
+    )
+
+    expect(env.HTTP_PROXY).toBe("http://127.0.0.1:7897")
+    expect(env.HTTPS_PROXY).toBe("http://127.0.0.1:7897")
+    expect(env.http_proxy).toBe("http://127.0.0.1:7897")
+    expect(env.https_proxy).toBe("http://127.0.0.1:7897")
+    expect(env.SHELL_ONLY).toBe("loaded")
     expect(env.OPENCODE_CLIENT).toBe("desktop")
   })
 
