@@ -223,7 +223,7 @@ export default function UnsignedPage() {
   const platform = usePlatform()
   const navigate = useNavigate()
   const section = createMemo<Section>(() => (isSection(params.section) ? params.section : "models"))
-  const title = createMemo(() => sections.find((item) => item.id === section())?.label ?? "unsigned")
+  const title = createMemo(() => sections.find((item) => item.id === section())?.label ?? "unansigned")
 
   const returnToWorkspace = () => navigate(consumeUnsignedReturnPath())
 
@@ -260,7 +260,7 @@ export default function UnsignedPage() {
             <ExternalResource
               eyebrow="HANDBOOK"
               title="新手使用指南"
-              description="从模型选择、桌面端使用到常见错误处理的 unsigned 官方文档。"
+              description="从模型选择、桌面端使用到常见错误处理的 unansigned 官方文档。"
               action="打开文档"
               onOpen={() => openResource(platform, "docs", `${UNSIGNED_SITE}/docs`)}
               details={["快速开始", "模型说明", "桌面端", "故障排查"]}
@@ -300,7 +300,7 @@ function ModelsView() {
   const useModel = async (modelID: string, name: string) => {
     if (!connected()) {
       showToast({
-        title: "请先登录 unsigned 账户",
+        title: "请先登录 unansigned 账户",
         description: "登录后桌面端会自动分配并选用唯一的内置密钥。",
       })
       navigate("/unsigned/keys")
@@ -331,7 +331,7 @@ function ModelsView() {
           <div class="mb-2 font-mono text-[12px] uppercase tracking-[0.18em] text-v2-text-text-muted">MODELS</div>
           <h2 class="text-[28px] leading-9 tracking-[-0.04em] text-v2-text-text-strong">为当前任务选择模型</h2>
           <p class="mt-2 text-[13px] leading-5 text-v2-text-text-muted">
-            模型目录由 unsigned 服务器在桌面端启动时同步；断网时使用随安装包提供的回退目录。
+            模型目录由 unansigned 服务器在桌面端启动时同步；断网时使用随安装包提供的回退目录。
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 lg:justify-end">
@@ -384,7 +384,7 @@ function ModelsView() {
               {state.search.trim()
                 ? `没有找到与“${state.search.trim()}”匹配的模型。`
                 : catalogSize() === 0
-                  ? "尚未获取到 unsigned 模型目录。"
+                  ? "尚未获取到 unansigned 模型目录。"
                   : "当前筛选条件下没有可用模型。"}
             </p>
             <Show when={state.search.trim()}>
@@ -651,7 +651,7 @@ function AgentsView() {
           </div>
           <h2 class="text-[30px] leading-9 tracking-[-0.04em] text-v2-text-text-strong">组合可直接运行的 Agent 小队</h2>
           <p class="mt-3 text-[13px] leading-5 text-v2-text-text-muted">
-            为每位成员选择 unsigned 模型并定义职责。保存后，协调 Agent 可在会话的 Agent 选择器中直接使用。
+            为每位成员选择 unansigned 模型并定义职责。保存后，协调 Agent 可在会话的 Agent 选择器中直接使用。
           </p>
           <p class="mt-2 text-[12px] leading-5 text-v2-text-text-faint">
             内置角色提示词取自本机 agency-agents 的工程、产品、UX
@@ -663,7 +663,7 @@ function AgentsView() {
             class="size-1.5 rounded-full"
             classList={{ "bg-v2-icon-icon-base": connected(), "bg-v2-icon-icon-faint": !connected() }}
           />
-          {connected() ? "unsigned 内置密钥已自动选用" : "登录后自动选用内置密钥"}
+          {connected() ? "unansigned 内置密钥已自动选用" : "登录后自动选用内置密钥"}
         </span>
       </div>
 
@@ -868,7 +868,7 @@ function AgentsView() {
               <div>
                 <h3 class="text-[18px] tracking-[-0.02em] text-v2-text-text-strong">成员</h3>
                 <p class="mt-1 text-[12px] leading-5 text-v2-text-text-muted">
-                  每位成员保存为 subagent，并固定使用所选 unsigned 模型。
+                  每位成员保存为 subagent，并固定使用所选 unansigned 模型。
                 </p>
               </div>
               <ButtonV2 type="button" variant="ghost-muted" size="normal" icon="plus" onClick={addMember}>
@@ -934,7 +934,7 @@ function AgentsView() {
                           />
                         </label>
                         <AgentModelField
-                          label="unsigned 模型"
+                          label="unansigned 模型"
                           value={member.model}
                           models={modelOptions()}
                           onChange={(value) => {
@@ -1052,14 +1052,14 @@ function validateClusterDraft(draft: UnsignedClusterDraft): string | undefined {
   if (!draft.name.trim()) return "请输入集群名称。"
   if (draft.members.length === 0) return "集群至少需要一名成员。"
   if (draft.manager.enabled && !draft.manager.model.startsWith("unsigned/")) {
-    return "请为协调 Agent 选择 unsigned 模型。"
+    return "请为协调 Agent 选择 unansigned 模型。"
   }
 
   const names = new Set<string>()
   for (const [index, member] of draft.members.entries()) {
     if (!member.name.trim()) return `请输入成员 ${index + 1} 的名称。`
     if (!member.role.trim()) return `请输入成员 ${index + 1} 的角色与职责。`
-    if (!member.model.startsWith("unsigned/")) return `请为成员 ${index + 1} 选择 unsigned 模型。`
+    if (!member.model.startsWith("unsigned/")) return `请为成员 ${index + 1} 选择 unansigned 模型。`
     const name = member.name.trim().toLocaleLowerCase()
     if (names.has(name)) return `成员名称“${member.name.trim()}”重复，请使用不同名称。`
     names.add(name)

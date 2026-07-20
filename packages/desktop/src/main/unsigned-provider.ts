@@ -1,5 +1,5 @@
 export const UNSIGNED_PROVIDER_ID = "unsigned"
-export const UNSIGNED_PROVIDER_NAME = "unsigned 中转站"
+export const UNSIGNED_PROVIDER_NAME = "unansigned 中转站"
 export const UNSIGNED_PROVIDER_NPM = "@ai-sdk/openai-compatible"
 export const UNSIGNED_BASE_URL = "https://newapi.54-249-214-114.sslip.io/v1"
 export const UNSIGNED_PRICING_URL = "https://newapi.54-249-214-114.sslip.io/api/pricing"
@@ -57,9 +57,9 @@ export async function buildUnsignedConfigContent(
 }
 
 export function modelsFromPricing(payload: unknown): Models {
-  if (!isObject(payload)) throw new Error("Unsigned pricing response is not an object")
-  if (payload.success === false) throw new Error("Unsigned pricing response reported failure")
-  if (!Array.isArray(payload.data)) throw new Error("Unsigned pricing response does not contain a model list")
+  if (!isObject(payload)) throw new Error("Unansigned pricing response is not an object")
+  if (payload.success === false) throw new Error("Unansigned pricing response reported failure")
+  if (!Array.isArray(payload.data)) throw new Error("Unansigned pricing response does not contain a model list")
 
   const ids: string[] = []
   const seen = new Set<string>()
@@ -80,7 +80,7 @@ export function modelsFromPricing(payload: unknown): Models {
     ids.push(id)
   }
 
-  if (ids.length === 0) throw new Error("Unsigned pricing response contains no OpenAI-compatible models")
+  if (ids.length === 0) throw new Error("Unansigned pricing response contains no OpenAI-compatible models")
   return modelsFromIDs(ids)
 }
 
@@ -133,7 +133,7 @@ function unsignedModelReference(value: unknown, models: Models) {
     if (Object.hasOwn(models, id)) return value
   }
   const id = UNSIGNED_FALLBACK_MODEL_IDS.find((candidate) => Object.hasOwn(models, candidate)) ?? Object.keys(models)[0]
-  if (!id) throw new Error("Unsigned provider has no selectable model")
+  if (!id) throw new Error("Unansigned provider has no selectable model")
   return `${UNSIGNED_PROVIDER_ID}/${id}`
 }
 
@@ -161,7 +161,7 @@ async function fetchUnsignedModels(fetchPricing: FetchPricing, timeoutMs: number
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(timeoutMs),
   })
-  if (!response.ok) throw new Error(`Unsigned pricing request failed with status ${response.status}`)
+  if (!response.ok) throw new Error(`Unansigned pricing request failed with status ${response.status}`)
   return modelsFromPricing(await response.json())
 }
 

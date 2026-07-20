@@ -105,7 +105,7 @@ describe("session.system", () => {
 
     for (const id of modelIDs) {
       const prompt = SystemPrompt.provider({ api: { id } } as Provider.Model)[0]
-      expect(prompt).toContain("unsigned code")
+      expect(prompt).toContain("unansigned code")
       expect(prompt).not.toContain("github.com/anomalyco/opencode")
       expect(prompt).not.toContain("opencode.ai/docs")
     }

@@ -2,10 +2,10 @@ export const UNSIGNED_ORIGIN = "https://newapi.54-249-214-114.sslip.io"
 const unsignedHost = new URL(UNSIGNED_ORIGIN).hostname
 
 export const UNSIGNED_PAGES = {
-  console: { path: "/dashboard", title: "unsigned 控制台" },
-  models: { path: "/pricing", title: "unsigned 模型广场" },
-  docs: { path: "/docs", title: "unsigned 文档" },
-  keys: { path: "/dashboard/token", title: "unsigned API Key 管理" },
+  console: { path: "/dashboard", title: "unansigned 控制台" },
+  models: { path: "/pricing", title: "unansigned 模型广场" },
+  docs: { path: "/docs", title: "unansigned 文档" },
+  keys: { path: "/dashboard/token", title: "unansigned API Key 管理" },
 } as const
 
 export type UnsignedPage = keyof typeof UNSIGNED_PAGES

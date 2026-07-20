@@ -1,4 +1,4 @@
-name: unsigned code CI
+name: unansigned code CI
 
 on:
   push:

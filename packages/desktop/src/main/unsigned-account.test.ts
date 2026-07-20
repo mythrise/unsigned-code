@@ -31,7 +31,7 @@ describe("unsigned account controller", () => {
             user: { id: 7, username: "alice" },
             token: {
               id: 11,
-              name: "unsigned code 内置密钥",
+              name: "unansigned code 内置密钥",
               purpose: "desktop_internal",
               key: "sk-internal-secret",
               masked_key: "sk-in•••11",
@@ -66,7 +66,7 @@ describe("unsigned account controller", () => {
             user: { id: 7, username: "alice", display_name: "Alice" },
             token: {
               id: 11,
-              name: "unsigned code 内置密钥",
+              name: "unansigned code 内置密钥",
               purpose: "desktop_internal",
               key: "sk-internal-secret",
               masked_key: "sk-in•••11",
@@ -81,7 +81,7 @@ describe("unsigned account controller", () => {
             items: [
               {
                 id: 11,
-                name: "unsigned code 内置密钥",
+                name: "unansigned code 内置密钥",
                 purpose: "desktop_internal",
                 masked_key: "sk-in•••11",
                 status: 1,

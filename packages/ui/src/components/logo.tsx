@@ -49,7 +49,7 @@ export const Logo = (props: { class?: string }) => {
         font-weight="560"
         letter-spacing="-0.6"
       >
-        unsigned
+        unansigned
       </text>
     </svg>
   )

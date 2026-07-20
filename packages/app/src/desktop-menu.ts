@@ -72,7 +72,7 @@ export type DesktopMenu = {
 export const DESKTOP_MENU: DesktopMenu[] = [
   {
     id: "app",
-    label: "unsigned code",
+    label: "unansigned code",
     platforms: ["macos"],
     items: [
       { type: "item", role: "about" },
@@ -200,8 +200,8 @@ export const DESKTOP_MENU: DesktopMenu[] = [
     id: "help",
     label: "Help",
     items: [
-      { type: "item", label: "unsigned 文档", href: "https://newapi.54-249-214-114.sslip.io/docs" },
-      { type: "item", label: "unsigned 控制台", href: "https://newapi.54-249-214-114.sslip.io/dashboard" },
+      { type: "item", label: "unansigned 文档", href: "https://newapi.54-249-214-114.sslip.io/docs" },
+      { type: "item", label: "unansigned 控制台", href: "https://newapi.54-249-214-114.sslip.io/dashboard" },
       { type: "item", label: "Export Logs...", command: "logs.export" },
     ],
   },

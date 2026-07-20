@@ -7,7 +7,7 @@ import type { WslServersState } from "../../preload/types"
 export function registerWslIpcHandlers(controller: WslServersController, enabled = true) {
   if (!enabled) {
     registerUnavailableWslIpcHandlers(
-      "WSL integration is disabled until unsigned provider and storage isolation are available.",
+      "WSL integration is disabled until the unansigned provider and storage isolation are available.",
     )
     return
   }

@@ -522,13 +522,13 @@ export function Titlebar(props: { update?: TitlebarUpdate }) {
                       class="!w-9 shrink-0"
                       icon={<IconV2 name="models" />}
                       state={location.pathname.startsWith("/unsigned") ? "pressed" : undefined}
-                      aria-label="unsigned 资源"
+                      aria-label="unansigned 资源"
                       aria-pressed={location.pathname.startsWith("/unsigned")}
                     />
                     <MenuV2.Portal>
                       <MenuV2.Content>
                         <MenuV2.Group>
-                          <MenuV2.GroupLabel>unsigned 资源</MenuV2.GroupLabel>
+                          <MenuV2.GroupLabel>unansigned 资源</MenuV2.GroupLabel>
                           <For each={unsignedResources}>
                             {(resource) => (
                               <MenuV2.Item onSelect={() => openUnsigned(resource.section)}>

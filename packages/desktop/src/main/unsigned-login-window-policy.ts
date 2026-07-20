@@ -45,7 +45,7 @@ export function unsignedLoginFallbackHTML(input: { message: string; proxyPort: n
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action unsigned-login:" />
-    <title>unsigned code · 连接中转站</title>
+    <title>unansigned code · 连接中转站</title>
     <style>
       :root { color-scheme: dark; font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       * { box-sizing: border-box; }
@@ -69,7 +69,7 @@ export function unsignedLoginFallbackHTML(input: { message: string; proxyPort: n
   </head>
   <body>
     <main>
-      <div class="eyebrow">unsigned code</div>
+      <div class="eyebrow">unansigned code</div>
       <h1>暂时无法打开登录页面</h1>
       <p>请检查网络连接。如果当前网络无法直连中转站，可填写本机梯子的 HTTP/HTTPS 转发端口。保存后应用会自动重启，并将该端口用于登录和模型请求。</p>
       <div class="error">${message}</div>

@@ -80,7 +80,7 @@ export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props
       <div class="px-1.5 pb-1.5">
         <div class="w-full rounded-sm border border-border-weak-base bg-surface-raised-base">
           <div class="w-full flex flex-col items-start gap-4 px-1.5 pt-4 pb-4">
-            <div class="px-2 text-14-medium text-text-base">登录 unsigned 账户</div>
+            <div class="px-2 text-14-medium text-text-base">登录 unansigned 账户</div>
             <p class="px-2 text-13-regular text-text-weak">登录后会自动选用该账户唯一的内置密钥。</p>
             <Button variant="ghost" class="w-full justify-start px-[11px] py-3.5 text-14-medium" onClick={openAccount}>
               前往账户与额度

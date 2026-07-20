@@ -96,7 +96,7 @@ describe("unsigned provider startup config", () => {
     expect(merged.provider).toMatchObject({
       unsigned: {
         id: "unsigned",
-        name: "unsigned 中转站",
+        name: "unansigned 中转站",
         npm: "@ai-sdk/openai-compatible",
         api: UNSIGNED_BASE_URL,
         options: { baseURL: UNSIGNED_BASE_URL, timeout: 12_000 },

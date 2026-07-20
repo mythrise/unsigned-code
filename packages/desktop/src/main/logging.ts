@@ -45,7 +45,7 @@ export function initCrashReporter() {
 }
 
 export async function exportDebugLogs() {
-  const output = join(app.getPath("downloads"), `unsigned-code-debug-${stamp()}.zip`)
+  const output = join(app.getPath("downloads"), `unansigned-code-debug-${stamp()}.zip`)
   write("main", "exporting debug logs", { output })
   await writeZip(output, [
     { name: "manifest.json", data: Buffer.from(JSON.stringify(manifest(), null, 2)) },

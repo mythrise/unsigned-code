@@ -6,8 +6,8 @@ const channel = arg === "dev" || arg === "beta" || arg === "prod" ? arg : resolv
 
 const appId = channel === "prod" ? "io.unsigned.desktop" : `io.unsigned.desktop.${channel}`
 const productName =
-  channel === "prod" ? "unsigned code" : `unsigned code ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
-const summary = `unsigned 中转站 AI 编程桌面工作台${channel !== "prod" ? ` (${channel})` : ""}`
+  channel === "prod" ? "unansigned code" : `unansigned code ${channel.charAt(0).toUpperCase() + channel.slice(1)}`
+const summary = `unansigned 中转站 AI 编程桌面工作台${channel !== "prod" ? ` (${channel})` : ""}`
 
 for (const file of await readdir("resources")) {
   if (!file.endsWith(".metainfo.xml")) continue
@@ -25,12 +25,12 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
   <summary>${summary}</summary>
 
   <developer id="io.unsigned">
-    <name>unsigned</name>
+    <name>unansigned</name>
   </developer>
 
   <description>
     <p>
-      unsigned code combines the OpenCode coding runtime with the unsigned model gateway,
+      unansigned code combines the OpenCode coding runtime with the unansigned model gateway,
       model catalog, account console, documentation, and configurable agent teams.
     </p>
   </description>

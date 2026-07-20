@@ -54,9 +54,9 @@ import { closeUnsignedLoginWindow, showUnsignedLoginWindow } from "./unsigned-lo
 import { createUnsignedStartupGate } from "./unsigned-startup-gate"
 
 const APP_NAMES: Record<string, string> = {
-  dev: "unsigned code Dev",
-  beta: "unsigned code Beta",
-  prod: "unsigned code",
+  dev: "unansigned code Dev",
+  beta: "unansigned code Beta",
+  prod: "unansigned code",
 }
 const APP_IDS: Record<string, string> = {
   dev: "io.unsigned.desktop.dev",
@@ -142,7 +142,7 @@ const main = Effect.gen(function* () {
     process.env.XDG_STATE_HOME = join(root, "state")
     return root
   })()
-  app.setName(app.isPackaged ? APP_NAMES[CHANNEL] : "unsigned code Dev")
+  app.setName(app.isPackaged ? APP_NAMES[CHANNEL] : "unansigned code Dev")
   app.setAppUserModelId(appId)
   app.setPath(
     "userData",
@@ -327,7 +327,7 @@ const main = Effect.gen(function* () {
   showLoginState({
     status: "signed-out",
     externalTokens: [],
-    message: "正在验证 unsigned 账户…",
+    message: "正在验证 unansigned 账户…",
   })
   registerIpcHandlers({
     killSidecar: () => killSidecar(),

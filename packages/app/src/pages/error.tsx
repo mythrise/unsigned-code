@@ -356,7 +356,7 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
               class="flex items-center text-text-interactive-base gap-1"
               onClick={() => platform.openLink("https://newapi.54-249-214-114.sslip.io/docs")}
             >
-              <div>打开 unsigned 文档</div>
+              <div>打开 unansigned 文档</div>
             </button>
           </div>
           <Show when={platform.version}>

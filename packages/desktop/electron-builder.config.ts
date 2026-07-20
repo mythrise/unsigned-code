@@ -34,7 +34,7 @@ const APP_IDS = {
 } as const
 
 const getBase = (appId: string): Configuration => ({
-  artifactName: "unsigned-code-${os}-${arch}.${ext}",
+  artifactName: "unansigned-code-${os}-${arch}.${ext}",
   directories: {
     output: "dist",
     buildResources: "resources",
@@ -62,7 +62,7 @@ const getBase = (appId: string): Configuration => ({
     sign: true,
   },
   protocols: {
-    name: "unsigned code",
+    name: "unansigned code",
     schemes: ["unsigned"],
   },
   win: {
@@ -103,7 +103,7 @@ function getConfig() {
       return {
         ...base,
         appId,
-        productName: "unsigned code Dev",
+        productName: "unansigned code Dev",
         rpm: { packageName: "unsigned-code-dev" },
       }
     }
@@ -111,8 +111,8 @@ function getConfig() {
       return {
         ...base,
         appId,
-        productName: "unsigned code Beta",
-        protocols: { name: "unsigned code Beta", schemes: ["unsigned"] },
+        productName: "unansigned code Beta",
+        protocols: { name: "unansigned code Beta", schemes: ["unsigned"] },
         publish: { provider: "github", owner: "mythrise", repo: "unsigned-code", channel: "latest" },
         rpm: { packageName: "unsigned-code-beta" },
       }
@@ -121,8 +121,8 @@ function getConfig() {
       return {
         ...base,
         appId,
-        productName: "unsigned code",
-        protocols: { name: "unsigned code", schemes: ["unsigned"] },
+        productName: "unansigned code",
+        protocols: { name: "unansigned code", schemes: ["unsigned"] },
         publish: { provider: "github", owner: "mythrise", repo: "unsigned-code", channel: "latest" },
         rpm: { packageName: "unsigned-code" },
       }

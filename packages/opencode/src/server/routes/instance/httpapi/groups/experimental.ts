@@ -165,7 +165,7 @@ export const ExperimentalApi = HttpApi.make("experimental")
         }).annotateMerge(
           OpenApi.annotations({
             identifier: "experimental.unsignedSkin.generate",
-            summary: "Generate an unsigned code skin",
+            summary: "Generate an unansigned code skin",
             description: "Generate a skin background through the connected unsigned image model.",
           }),
         ),

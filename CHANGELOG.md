@@ -4,18 +4,18 @@
 
 ### Added
 
-- unsigned account-first startup with automatic protected desktop API Key bootstrap and model selection.
+- unansigned account-first startup with automatic protected desktop API Key bootstrap and model selection.
 - Built-in model catalog, account console, documentation, Agent teams, API Key management, and skin pages.
 - Four ready-to-use Agent teams plus custom coordinators and arbitrary members with role, model, and prompt fields.
-- Silver-black skin selection, uploaded-image skins, and `gpt-image-2` skin generation through the unsigned gateway.
+- Silver-black skin selection, uploaded-image skins, and `gpt-image-2` skin generation through the unansigned gateway.
 - Cross-platform GitHub Actions packaging for Apple Silicon, Intel Mac, Windows x64, and Linux x64.
 
 ### Changed
 
-- Rebranded the desktop shell, icons, protocol, package metadata, wordmark, and new-session experience as unsigned code.
+- Rebranded the desktop shell, icons, protocol, package metadata, wordmark, and new-session experience as unansigned code.
 - Fixed the model provider to `https://newapi.54-249-214-114.sslip.io/v1` and removed user-facing provider/server setup.
-- Moved unsigned resources into the left navigation and preserved the exact workspace route when returning.
-- Replaced the legacy workflow fleet with unsigned-owned CI and release workflows.
+- Moved unansigned resources into the left navigation and preserved the exact workspace route when returning.
+- Replaced the legacy workflow fleet with unansigned-owned CI and release workflows.
 
 ### Fixed
 
@@ -29,7 +29,7 @@
 
 - Disabled upstream OpenCode session sharing in runtime and configuration so conversations and code diffs cannot be
   uploaded to `opncd.ai`.
-- Locked provider and model transport settings to the unsigned endpoint and trusted OpenAI-compatible SDK, removing
+- Locked provider and model transport settings to the unansigned endpoint and trusted OpenAI-compatible SDK, removing
   project-level endpoint, SDK, credential, header, option, and variant overrides before model resolution.
 - Isolated login cookies, blocked account-window downloads and unsafe navigation, redacted diagnostic logs, and
   removed upstream workflows with write permissions or automated Issue/PR actions.

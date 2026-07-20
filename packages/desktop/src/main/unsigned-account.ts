@@ -126,14 +126,14 @@ export class UnsignedAccountController {
 
   async delete(id: number) {
     const token = this.#findToken(id)
-    if (token?.internal) throw new Error("unsigned code 内置密钥受保护，不能删除")
+    if (token?.internal) throw new Error("unansigned code 内置密钥受保护，不能删除")
     await this.#request(`/api/desktop/tokens/${id}`, { method: "DELETE" })
     return this.refresh()
   }
 
   async reveal(id: number) {
     const token = this.#findToken(id)
-    if (token?.internal) throw new Error("unsigned code 内置密钥不允许显示或导出")
+    if (token?.internal) throw new Error("unansigned code 内置密钥不允许显示或导出")
     const payload = await this.#request(`/api/desktop/tokens/${id}/key`, { method: "POST" })
     const data = unwrap(payload)
     const key = stringField(data, "key") || stringField(payload, "key")
@@ -195,7 +195,7 @@ export class UnsignedAccountController {
       const bootstrap = unwrap(bootstrapPayload)
       const rawInternal = recordField(bootstrap, "token")
       const internalKey = stringField(rawInternal, "key")
-      if (!rawInternal || !internalKey) throw new Error("服务器未返回 unsigned code 内置密钥")
+      if (!rawInternal || !internalKey) throw new Error("服务器未返回 unansigned code 内置密钥")
       await this.#syncProviderAuth(internalKey)
       return { bootstrap, rawInternal }
     })().finally(() => {
@@ -210,7 +210,7 @@ export class UnsignedAccountController {
       this.#state = {
         status: "signed-out",
         externalTokens: [],
-        message: "请先登录 unsigned 账户，登录后桌面端会自动选择内置密钥。",
+        message: "请先登录 unansigned 账户，登录后桌面端会自动选择内置密钥。",
       }
       return
     }
@@ -238,7 +238,7 @@ export class UnsignedAccountController {
 
     return {
       id,
-      name: stringField(raw, "name") || (internal ? "unsigned code 内置密钥" : `API Key ${id}`),
+      name: stringField(raw, "name") || (internal ? "unansigned code 内置密钥" : `API Key ${id}`),
       keyMask:
         stringField(raw, "masked_key") || stringField(raw, "key_mask") || stringField(raw, "key_prefix") || "sk-••••",
       enabled: booleanField(raw, "enabled") || numberField(raw, "status") === 1,
@@ -339,7 +339,7 @@ export class UnsignedAccountController {
     if (!response.ok || record.success === false) {
       throw new AccountRequestError(
         response.status,
-        errorMessage(record) || `unsigned 账户请求失败 (${response.status})`,
+        errorMessage(record) || `unansigned 账户请求失败 (${response.status})`,
       )
     }
     return record
@@ -348,10 +348,10 @@ export class UnsignedAccountController {
 
 function bootstrapTokenSummary(raw: JsonRecord): UnsignedTokenSummary {
   const id = numberField(raw, "id")
-  if (!id) throw new Error("服务器返回的 unsigned code 内置密钥缺少有效 ID")
+  if (!id) throw new Error("服务器返回的 unansigned code 内置密钥缺少有效 ID")
   return {
     id,
-    name: stringField(raw, "name") || "unsigned code 内置密钥",
+    name: stringField(raw, "name") || "unansigned code 内置密钥",
     keyMask:
       stringField(raw, "masked_key") || stringField(raw, "key_mask") || stringField(raw, "key_prefix") || "sk-••••",
     enabled: !Object.hasOwn(raw, "status") || booleanField(raw, "enabled") || numberField(raw, "status") === 1,
@@ -368,7 +368,7 @@ function bootstrapTokenSummary(raw: JsonRecord): UnsignedTokenSummary {
 function unavailableMessage(error: unknown) {
   const detail = error instanceof Error ? error.message : String(error)
   if (/timeout|timed out|err_timed_out|fetch failed|network|socket|connect/i.test(detail)) {
-    return "无法连接 unsigned 中转站。请检查网络，或设置本机梯子的 HTTP 转发端口后重试。"
+    return "无法连接 unansigned 中转站。请检查网络，或设置本机梯子的 HTTP 转发端口后重试。"
   }
   return detail
 }
@@ -385,13 +385,13 @@ export async function syncLocalUnsignedAuth(ready: ServerReadyData, key: string 
     body: key ? JSON.stringify({ type: "api", key }) : undefined,
     signal: AbortSignal.timeout(5_000),
   })
-  if (!response.ok) throw new Error(`无法同步 unsigned 内置密钥 (${response.status})`)
+  if (!response.ok) throw new Error(`无法同步 unansigned 内置密钥 (${response.status})`)
   const disposed = await fetcher(new URL("/global/dispose", ready.url).href, {
     method: "POST",
     headers,
     signal: AbortSignal.timeout(5_000),
   })
-  if (!disposed.ok) throw new Error(`unsigned 认证已更新，但无法刷新本地模型运行时 (${disposed.status})`)
+  if (!disposed.ok) throw new Error(`unansigned 认证已更新，但无法刷新本地模型运行时 (${disposed.status})`)
 }
 
 function unwrap(payload: JsonRecord): JsonRecord {
