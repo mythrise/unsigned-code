@@ -91,25 +91,56 @@ export function enforceUnsignedOnlyConfig(
     ) as T
   }
   const configured = input.provider?.unsigned
-  const filtered =
-    configured && allowed && isRecord(configured.models)
-      ? {
-          ...configured,
-          models: Object.fromEntries(Object.entries(configured.models).filter(([id]) => allowed.has(id))),
-        }
-      : configured
+  const modelMetadataKeys = [
+    "name",
+    "family",
+    "release_date",
+    "attachment",
+    "reasoning",
+    "temperature",
+    "tool_call",
+    "interleaved",
+    "cost",
+    "limit",
+    "modalities",
+    "experimental",
+    "status",
+  ] as const
+  const models =
+    configured && isRecord(configured.models)
+      ? Object.fromEntries(
+          Object.entries(configured.models)
+            .filter(([id]) => !allowed || allowed.has(id))
+            .map(([id, value]) => {
+              const model: Record<string, unknown> = { id }
+              if (isRecord(value)) {
+                for (const key of modelMetadataKeys) {
+                  if (Object.hasOwn(value, key)) model[key] = value[key]
+                }
+              }
+              return [id, model]
+            }),
+        )
+      : undefined
   const unsigned = (() => {
-    if (!filtered) return filtered
-    const options = isRecord(filtered.options) ? { ...filtered.options } : {}
-    for (const key of ["apiKey", "api_key", "key", "token", "authorization", "headers"]) delete options[key]
+    if (!configured) return configured
+    const options: Record<string, unknown> = {}
+    if (isRecord(configured.options)) {
+      for (const key of ["timeout", "headerTimeout", "chunkTimeout", "includeUsage", "setCacheKey"] as const) {
+        if (Object.hasOwn(configured.options, key)) options[key] = configured.options[key]
+      }
+    }
     if (baseURL) options.baseURL = baseURL
     return {
-      ...filtered,
+      id: "unsigned",
+      ...(typeof configured.name === "string" ? { name: configured.name } : {}),
+      npm: "@ai-sdk/openai-compatible",
       ...(baseURL ? { api: baseURL } : {}),
       options,
+      ...(models ? { models } : {}),
     }
   })()
-  const provider = unsigned ? { unsigned } : undefined
+  const provider = unsigned ? ({ unsigned } as ConfigV1.Info["provider"]) : undefined
 
   return {
     ...input,
