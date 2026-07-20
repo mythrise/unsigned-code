@@ -1,65 +1,80 @@
 import { createUniqueId, type JSX } from "solid-js"
 import { NEW_SESSION_CONTENT_WIDTH } from "@/pages/session/new-session-layout"
 
-function UnsignedWordmark() {
-  const fill = createUniqueId()
+const GLYPHS = {
+  u: ["....", "#..#", "#..#", "#..#", "#..#", "####"],
+  n: ["....", "###.", "#..#", "#..#", "#..#", "#..#"],
+  a: ["....", ".##.", "#..#", "####", "#..#", "#..#"],
+  s: ["....", "####", "#...", "####", "...#", "####"],
+  i: [".##.", "....", ".##.", ".##.", ".##.", ".##."],
+  g: ["....", ".###", "#...", "#.##", "#..#", ".###"],
+  e: ["....", "####", "#...", "###.", "#...", "####"],
+  d: ["...#", "####", "#..#", "#..#", "#..#", "####"],
+} as const
+
+const WORDMARK = ["u", "n", "a", "n", "s", "i", "g", "n", "e", "d"] as const
+const CELL_WIDTH = 18.4615
+const CELL_HEIGHT = 18.4286
+const GLYPH_STEP = CELL_WIDTH * 5
+const WORDMARK_WIDTH = CELL_WIDTH * (WORDMARK.length * 4 + WORDMARK.length - 1)
+const WORDMARK_CELLS = WORDMARK.flatMap((glyph, glyphIndex) =>
+  GLYPHS[glyph].flatMap((row, rowIndex) =>
+    [...row].flatMap((cell, columnIndex) =>
+      cell === "#"
+        ? [
+            {
+              x: glyphIndex * GLYPH_STEP + columnIndex * CELL_WIDTH,
+              y: rowIndex * CELL_HEIGHT,
+            },
+          ]
+        : [],
+    ),
+  ),
+)
+
+/**
+ * A brand-specific companion to OpenCode's WordmarkV2. It deliberately uses
+ * the same modular geometry, quiet opacity and lower-edge fade instead of a
+ * stretched system font, so the mark is identical on every desktop platform.
+ */
+function UnansignedWordmark() {
   const mask = createUniqueId()
   const maskGradient = createUniqueId()
-  const blur = createUniqueId()
 
   return (
-    <svg viewBox="0 0 720 126" class="h-auto w-full overflow-visible" fill="none" role="img" aria-label="unsigned code">
-      <defs>
-        <linearGradient id={fill} x1="360" y1="14" x2="360" y2="116" gradientUnits="userSpaceOnUse">
-          <stop stop-color="currentColor" stop-opacity="0.96" />
-          <stop offset="0.54" stop-color="currentColor" stop-opacity="0.72" />
-          <stop offset="1" stop-color="currentColor" stop-opacity="0.18" />
-        </linearGradient>
-        <linearGradient id={maskGradient} x1="360" y1="18" x2="360" y2="126" gradientUnits="userSpaceOnUse">
-          <stop stop-color="white" stop-opacity="0.96" />
-          <stop offset="0.62" stop-color="white" stop-opacity="0.72" />
-          <stop offset="1" stop-color="white" stop-opacity="0.08" />
-        </linearGradient>
-        <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="126">
-          <rect width="720" height="126" fill={`url(#${maskGradient})`} />
-        </mask>
-        <filter id={blur} x="-8%" y="-28%" width="116%" height="164%">
-          <feGaussianBlur stdDeviation="4.2" />
-        </filter>
-      </defs>
-      <g mask={`url(#${mask})`}>
-        <text
-          aria-hidden="true"
-          x="8"
-          y="99"
-          textLength="674"
-          lengthAdjust="spacingAndGlyphs"
-          fill="currentColor"
-          opacity="0.18"
-          filter={`url(#${blur})`}
-          font-family="Inter, ui-sans-serif, system-ui, sans-serif"
-          font-size="106"
-          font-weight="520"
-          letter-spacing="-4"
-        >
-          unsigned code
-        </text>
-        <text
-          aria-hidden="true"
-          x="8"
-          y="99"
-          textLength="674"
-          lengthAdjust="spacingAndGlyphs"
-          fill={`url(#${fill})`}
-          opacity="0.68"
-          font-family="Inter, ui-sans-serif, system-ui, sans-serif"
-          font-size="106"
-          font-weight="520"
-          letter-spacing="-4"
-        >
-          unsigned code
-        </text>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={`0 0 ${WORDMARK_WIDTH} 129`}
+      class="unansigned-wordmark h-auto w-full overflow-visible"
+      fill="none"
+      role="img"
+      aria-label="unansigned"
+    >
+      <g opacity="0.6">
+        <g mask={`url(#${mask})`}>
+          <g fill="currentColor" opacity="0.16">
+            {WORDMARK_CELLS.map((cell) => (
+              <rect x={cell.x} y={cell.y} width={CELL_WIDTH} height={CELL_HEIGHT} />
+            ))}
+          </g>
+        </g>
       </g>
+      <defs>
+        <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width={WORDMARK_WIDTH} height="129">
+          <rect width={WORDMARK_WIDTH} height="129" fill={`url(#${maskGradient})`} />
+        </mask>
+        <linearGradient
+          id={maskGradient}
+          x1={WORDMARK_WIDTH / 2}
+          y1="68"
+          x2={WORDMARK_WIDTH / 2}
+          y2="129"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stop-color="white" stop-opacity="0.7" />
+          <stop offset="1" stop-color="white" stop-opacity="0" />
+        </linearGradient>
+      </defs>
     </svg>
   )
 }
@@ -106,16 +121,14 @@ export function NewSessionDesignView(props: { children: JSX.Element }) {
   return (
     <div data-component="session-new-design" class="relative size-full overflow-hidden bg-v2-background-bg-deep ">
       <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
-        <div class={NEW_SESSION_CONTENT_WIDTH}>
-          <div class="flex items-center justify-between gap-5 text-v2-background-bg-inverse">
-            <div class="min-w-0 flex-1 select-none opacity-90">
-              <UnsignedWordmark />
-            </div>
-            <div class="size-[clamp(64px,9vw,104px)] shrink-0 text-v2-background-bg-inverse opacity-30">
+        <div class="w-full">
+          <div class="relative mx-auto w-full max-w-[840px] text-v2-background-bg-inverse">
+            <UnansignedWordmark />
+            <div class="pointer-events-none absolute left-full top-1/2 ml-5 hidden size-[92px] -translate-y-1/2 text-v2-background-bg-inverse opacity-20 min-[1180px]:block">
               <KleinBottleMark />
             </div>
           </div>
-          <div class="mt-8">{props.children}</div>
+          <div class={`mx-auto mt-8 ${NEW_SESSION_CONTENT_WIDTH}`}>{props.children}</div>
         </div>
       </div>
     </div>

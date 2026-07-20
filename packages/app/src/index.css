@@ -17,6 +17,25 @@
   font-style: normal;
 }
 
+@keyframes unansigned-wordmark-reveal {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(5px) scale(0.995);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.unansigned-wordmark {
+  animation: unansigned-wordmark-reveal 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center;
+}
+
 /* Native skin layer. It is deliberately outside the interaction tree: skins
  * add atmosphere without intercepting editor, terminal, or navigation input. */
 #root {
@@ -68,8 +87,10 @@ html[data-unsigned-skin-active] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .unansigned-wordmark,
   .unsigned-skin-layer,
   .unsigned-skin-scrim {
+    animation: none;
     transition: none;
   }
 }
