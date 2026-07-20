@@ -8,7 +8,7 @@ unansigned Base URL、模型目录、账户登录、专属密钥、Agent 小队�
 [![Release](https://img.shields.io/github/v/release/mythrise/unsigned-code?display_name=tag)](https://github.com/mythrise/unsigned-code/releases)
 [![Desktop build](https://github.com/mythrise/unsigned-code/actions/workflows/publish.yml/badge.svg)](https://github.com/mythrise/unsigned-code/actions/workflows/publish.yml)
 
-当前测试版本：`0.1.0-beta.2`。
+当前测试版本：`0.1.0-beta.3`。
 
 ## 下载
 
@@ -67,7 +67,7 @@ cd ../opencode && bun test test/agent/agent.test.ts test/provider/transform.test
 
 ```bash
 cd packages/desktop
-OPENCODE_VERSION=0.1.0-beta.2 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
+OPENCODE_VERSION=0.1.0-beta.3 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
 CSC_IDENTITY_AUTO_DISCOVERY=false bun run package:mac -- --arm64 --publish never \
   -c.mac.identity=- -c.mac.notarize=false -c.dmg.sign=false
 ```

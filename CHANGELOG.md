@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.0-beta.3] - 2026-07-20
+
+### Fixed
+
+- Changed desktop PTY loading to select the native package at runtime from Electron's actual platform and CPU
+  architecture, fixing Intel macOS and Windows builds produced from an Apple Silicon development machine.
+- Moved the portable `@lydell/node-pty` selector into production dependencies and added a regression test covering all
+  six supported platform and architecture combinations.
+
 ## [0.1.0-beta.2] - 2026-07-20
 
 ### Fixed
