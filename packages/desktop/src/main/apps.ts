@@ -5,6 +5,20 @@ import util from "node:util"
 
 const execFilePromise = util.promisify(execFile)
 
+// AppX enumeration runs before the main window and sidecar start, so it must never wait indefinitely.
+export const POWERSHELL7_LOOKUP_TIMEOUT_MS = 2_000
+
+type PowerShell7Exec = (
+  file: string,
+  args: string[],
+  options: { windowsHide: true; timeout: number },
+) => Promise<{ stdout: string | Buffer }>
+
+type PowerShell7LookupOptions = {
+  platform?: NodeJS.Platform
+  exec?: PowerShell7Exec
+}
+
 const exists = (path: string) =>
   access(path)
     .then(() => true)
@@ -19,6 +33,36 @@ export function checkAppExists(appName: string) {
 export function resolveAppPath(appName: string) {
   if (process.platform !== "win32") return appName
   return resolveWindowsAppPath(appName)
+}
+
+export function powerShell7PathFromOutput(output: string) {
+  return output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => /(?:^|[\\/])pwsh\.exe$/i.test(line))
+}
+
+export async function resolvePowerShell7Path(options: PowerShell7LookupOptions = {}): Promise<string | null> {
+  if ((options.platform ?? process.platform) !== "win32") return null
+  const powershell = join(
+    process.env.SystemRoot || "C:\\Windows",
+    "System32",
+    "WindowsPowerShell",
+    "v1.0",
+    "powershell.exe",
+  )
+  const script =
+    "$package = Get-AppxPackage -Name Microsoft.PowerShell | Sort-Object Version -Descending | Select-Object -First 1; if ($package) { Join-Path $package.InstallLocation 'pwsh.exe' }"
+  try {
+    const result = await (options.exec ?? execFilePromise)(
+      powershell,
+      ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+      { windowsHide: true, timeout: POWERSHELL7_LOOKUP_TIMEOUT_MS },
+    )
+    return powerShell7PathFromOutput(result.stdout.toString()) ?? null
+  } catch {
+    return null
+  }
 }
 
 async function checkMacosApp(appName: string) {

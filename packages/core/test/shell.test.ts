@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import { lstatSync } from "fs"
+import { mkdtemp, mkdir, rm, writeFile } from "fs/promises"
+import os from "os"
 import path from "path"
 import { Shell } from "@opencode-ai/core/shell"
 import { FSUtil } from "@opencode-ai/core/fs-util"
@@ -71,7 +74,11 @@ describe("shell", () => {
     })
 
     test("normalizes Git Bash shell paths from env", async () => {
-      const shell = "/cygdrive/c/Program Files/Git/bin/bash.exe"
+      const bash = Shell.gitbash()
+      if (!bash) return
+      const match = /^([a-z]):\\(.*)$/i.exec(bash)
+      if (!match) return
+      const shell = `/cygdrive/${match[1].toLowerCase()}/${match[2].replaceAll("\\", "/")}`
       await withShell(shell, async () => {
         expect(Shell.preferred()).toBe(FSUtil.windowsPath(shell))
       })
@@ -103,6 +110,56 @@ describe("shell", () => {
       await withShell(path.win32.basename(shell), async () => {
         expect(Shell.preferred()).toBe(shell)
       })
+    })
+
+    test("rejects a missing WindowsApps PowerShell alias", () => {
+      const shell = path.join(os.tmpdir(), `opencode-missing-${crypto.randomUUID()}`, "WindowsApps", "pwsh.exe")
+      expect(Shell.preferred(shell)).not.toBe(shell)
+    })
+
+    test("accepts an installed WindowsApps PowerShell alias", () => {
+      const shell = [
+        process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Microsoft", "WindowsApps", "pwsh.exe"),
+        process.env.USERPROFILE &&
+          path.join(process.env.USERPROFILE, "AppData", "Local", "Microsoft", "WindowsApps", "pwsh.exe"),
+      ]
+        .filter((item): item is string => Boolean(item))
+        .find((item) => {
+          try {
+            return lstatSync(item).isSymbolicLink()
+          } catch {
+            return false
+          }
+        })
+      if (!shell) return
+      expect(Shell.preferred(shell)).toBe(shell)
+    })
+
+    test("skips missing PowerShell 7 candidates", async () => {
+      const root = await mkdtemp(path.join(os.tmpdir(), "opencode-shell-"))
+      const shell = path.join(root, "Microsoft", "WindowsApps", "pwsh.exe")
+      const missing = path.join(root, "missing", "WindowsApps", "pwsh.exe")
+      const previous = {
+        OPENCODE_PWSH_PATH: process.env.OPENCODE_PWSH_PATH,
+        LOCALAPPDATA: process.env.LOCALAPPDATA,
+        USERPROFILE: process.env.USERPROFILE,
+      }
+      await mkdir(path.dirname(shell), { recursive: true })
+      await writeFile(shell, "")
+      process.env.OPENCODE_PWSH_PATH = missing
+      process.env.LOCALAPPDATA = root
+      delete process.env.USERPROFILE
+      try {
+        const paths = (await Shell.list()).map((item) => item.path)
+        expect(paths).not.toContain(missing)
+        expect(paths).toContain(shell)
+      } finally {
+        for (const [key, value] of Object.entries(previous)) {
+          if (value === undefined) delete process.env[key]
+          else process.env[key] = value
+        }
+        await rm(root, { recursive: true, force: true })
+      }
     })
   }
 })
