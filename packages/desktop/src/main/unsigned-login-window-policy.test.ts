@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test"
+import { GlobalWindow } from "happy-dom"
 import {
+  UNSIGNED_LOGIN_DISPLAY_BRAND,
   UNSIGNED_LOGIN_URL,
   isAbortedNavigationError,
   parseUnsignedLoginAction,
+  unsignedLoginBrandScript,
   unsignedLoginFallbackHTML,
 } from "./unsigned-login-window-policy"
 
@@ -43,4 +46,58 @@ describe("unsigned login window policy", () => {
     expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;")
     expect(html).toContain('value="7897"')
   })
+
+  test("rebrands only display text on the deployed origin and survives SPA rerenders", async () => {
+    const window = new GlobalWindow({ url: UNSIGNED_LOGIN_URL })
+    window.document.write(`<!doctype html>
+      <html>
+        <head><title>unsigned 中转站</title></head>
+        <body>
+          <h1>登录 unsigned 中转站</h1>
+          <div id="spa"></div>
+          <form action="/api/user/login" method="post">
+            <input name="provider" value="unsigned" />
+            <textarea name="note">unsigned 中转站</textarea>
+          </form>
+          <script>window.remoteBrand = "unsigned 中转站"</script>
+        </body>
+      </html>`)
+
+    expect(runBrandScript(window)).toBe(true)
+    expect(window.document.title).toBe(UNSIGNED_LOGIN_DISPLAY_BRAND)
+    expect(window.document.querySelector("h1")?.textContent).toBe(`登录 ${UNSIGNED_LOGIN_DISPLAY_BRAND}`)
+    expect(window.document.querySelector("form")?.getAttribute("action")).toBe("/api/user/login")
+    expect(window.document.querySelector("input")?.getAttribute("value")).toBe("unsigned")
+    expect(window.document.querySelector("textarea")?.textContent).toBe("unsigned 中转站")
+    expect(window.document.querySelector("script")?.textContent).toContain('"unsigned 中转站"')
+
+    const spa = window.document.querySelector("#spa")
+    if (!spa) throw new Error("Missing SPA fixture")
+    spa.innerHTML = "<span>unsigned 中转站</span>"
+    await window.happyDOM.whenAsyncComplete()
+    expect(spa.textContent).toBe(UNSIGNED_LOGIN_DISPLAY_BRAND)
+    window.close()
+  })
+
+  test("does not rebrand a lookalike origin", () => {
+    const window = new GlobalWindow({ url: "https://newapi.54-249-214-114.sslip.io.evil.example/sign-in" })
+    window.document.write("<title>unsigned 中转站</title><h1>unsigned 中转站</h1>")
+
+    expect(runBrandScript(window)).toBe(false)
+    expect(window.document.title).toBe("unsigned 中转站")
+    expect(window.document.querySelector("h1")?.textContent).toBe("unsigned 中转站")
+    window.close()
+  })
 })
+
+function runBrandScript(window: GlobalWindow) {
+  return Function(
+    "globalThis",
+    "location",
+    "document",
+    "Node",
+    "NodeFilter",
+    "MutationObserver",
+    `return ${unsignedLoginBrandScript()}`,
+  )(window, window.location, window.document, window.Node, window.NodeFilter, window.MutationObserver)
+}

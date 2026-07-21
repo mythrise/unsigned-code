@@ -7,6 +7,7 @@ import {
   UNSIGNED_LOGIN_URL,
   isAbortedNavigationError,
   parseUnsignedLoginAction,
+  unsignedLoginBrandScript,
   unsignedLoginFallbackHTML,
 } from "./unsigned-login-window-policy"
 import { classifyUnsignedNavigation } from "./unsigned-window-policy"
@@ -87,10 +88,24 @@ function createUnsignedLoginWindow() {
     if (accountSyncTimer) clearTimeout(accountSyncTimer)
     accountSyncTimer = setTimeout(() => void options?.resolveAccount(), 250)
   }
+  const syncRemotePage = () => {
+    const url = win.webContents.getURL()
+    if (!isUnsignedRemoteURL(url)) return
+    void win.webContents.executeJavaScript(unsignedLoginBrandScript()).catch((error) => {
+      if (win.isDestroyed()) return
+      writeLog(
+        "unsigned-login",
+        "failed to apply login window branding",
+        { url: safeUrlForLog(url), error: safeErrorForLog(error, url) },
+        "error",
+      )
+    })
+    scheduleAccountSync()
+  }
 
-  win.webContents.on("did-finish-load", scheduleAccountSync)
+  win.webContents.on("did-finish-load", syncRemotePage)
   win.webContents.on("did-navigate", scheduleAccountSync)
-  win.webContents.on("did-navigate-in-page", scheduleAccountSync)
+  win.webContents.on("did-navigate-in-page", syncRemotePage)
   win.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
     if (!isMainFrame || errorCode === -3 || mode === "offline") return
     writeLog(
@@ -163,7 +178,9 @@ function handleOfflineAction(win: BrowserWindow, action: ReturnType<typeof parse
     options.setProxyPort(action.type === "save-proxy" ? action.port : null)
     showOffline(
       win,
-      action.type === "save-proxy" ? "代理端口已保存，正在重启 unansigned code…" : "代理已清除，正在重启 unansigned code…",
+      action.type === "save-proxy"
+        ? "代理端口已保存，正在重启 unansigned code…"
+        : "代理已清除，正在重启 unansigned code…",
     )
     options.relaunch()
   } catch (error) {
