@@ -35,7 +35,7 @@ for (const channel of channels) {
     expect(config.nsis).toMatchObject({
       oneClick: false,
       perMachine: false,
-      allowToChangeInstallationDirectory: true,
+      allowToChangeInstallationDirectory: false,
       include: "installer.nsh",
       createDesktopShortcut: true,
       createStartMenuShortcut: true,
@@ -76,6 +76,10 @@ test("uses the unansigned product identity for production", async () => {
 test("keeps NSIS uninstall cleanup inside application-owned locations", async () => {
   const include = await Bun.file(new URL("./resources/installer.nsh", import.meta.url)).text()
 
+  expect(include).toContain('!define UNSIGNED_INSTALL_FOLDER "unassigned"')
+  expect(include).toContain("!macro customPageAfterChangeDir")
+  expect(include).toContain('StrCpy $INSTDIR "$INSTDIR\\${UNSIGNED_INSTALL_FOLDER}"')
+  expect(include).toContain("!macro customInit")
   expect(include).toContain("!macro customInstall")
   expect(include).toContain('WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "InstallLocation" "$INSTDIR"')
   expect(include).toContain("${ifNot} ${isUpdated}")

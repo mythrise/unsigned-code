@@ -1,6 +1,99 @@
 ; Keep uninstall cleanup scoped to directories and registry keys owned by this
 ; application. In particular, never remove projects from Documents or paths the
 ; user opened in the application.
+!ifndef BUILD_UNINSTALLER
+  !include FileFunc.nsh
+  !include LogicLib.nsh
+
+  !define UNSIGNED_INSTALL_FOLDER "unassigned"
+
+  Var unsignedInstallPathFromD
+  Var unsignedInstallPathIsFinal
+  Var unsignedInstallPagePrepared
+  Var unsignedInstallIsUpdated
+
+  ; $INSTDIR is a parent here. Append the fixed child exactly once.
+  Function unsignedInstallPathAppend
+    Push $0
+    StrCpy $0 $INSTDIR 1 -1
+    ${if} $0 == "\"
+      StrCpy $INSTDIR "$INSTDIR${UNSIGNED_INSTALL_FOLDER}"
+    ${else}
+      StrCpy $INSTDIR "$INSTDIR\${UNSIGNED_INSTALL_FOLDER}"
+    ${endif}
+    StrCpy $unsignedInstallPathIsFinal "1"
+    Pop $0
+  FunctionEnd
+
+  ; electron-builder supplies a full app directory for defaults and existing
+  ; installs. Show its parent on our directory page.
+  Function unsignedInstallPathUseParent
+    Push $0
+    ${GetParent} "$INSTDIR" $0
+    ${if} $0 != ""
+      StrCpy $INSTDIR "$0"
+    ${endif}
+    StrCpy $unsignedInstallPathIsFinal "0"
+    Pop $0
+  FunctionEnd
+
+  Function unsignedInstallDirectoryPre
+    ; Prepare the initial parent once. If Back navigation left a finalized path,
+    ; convert it back before showing the page again.
+    ${if} $unsignedInstallPagePrepared != "1"
+      ${if} $unsignedInstallPathFromD != "1"
+        Call unsignedInstallPathUseParent
+      ${endif}
+      StrCpy $unsignedInstallPagePrepared "1"
+    ${elseif} $unsignedInstallPathIsFinal == "1"
+      Call unsignedInstallPathUseParent
+    ${endif}
+
+    ; Auto-updates skip selection but still normalize to parent\unassigned.
+    ${if} $unsignedInstallIsUpdated == "1"
+      Call unsignedInstallPathAppend
+      Abort
+    ${endif}
+  FunctionEnd
+
+  Function unsignedInstallDirectoryLeave
+    ${if} $unsignedInstallPathIsFinal != "1"
+      Call unsignedInstallPathAppend
+    ${endif}
+  FunctionEnd
+
+  !macro customInit
+    StrCpy $unsignedInstallPathFromD "0"
+    StrCpy $unsignedInstallPathIsFinal "0"
+    StrCpy $unsignedInstallPagePrepared "0"
+    StrCpy $unsignedInstallIsUpdated "0"
+
+    ${if} ${isUpdated}
+      StrCpy $unsignedInstallIsUpdated "1"
+    ${endif}
+
+    ; /D has parent-directory semantics and must remain the final argument.
+    !insertmacro GetDParameter $0
+    ${if} $0 != ""
+      StrCpy $unsignedInstallPathFromD "1"
+    ${endif}
+
+    ; Silent installs do not execute directory-page callbacks.
+    ${if} ${Silent}
+      ${if} $unsignedInstallPathFromD != "1"
+        Call unsignedInstallPathUseParent
+      ${endif}
+      Call unsignedInstallPathAppend
+    ${endif}
+  !macroend
+
+  !macro customPageAfterChangeDir
+    !define MUI_PAGE_CUSTOMFUNCTION_PRE unsignedInstallDirectoryPre
+    !define MUI_PAGE_CUSTOMFUNCTION_LEAVE unsignedInstallDirectoryLeave
+    !insertmacro MUI_PAGE_DIRECTORY
+  !macroend
+!endif
+
 !macro customInstall
   ; electron-builder stores the selected directory in its internal install key.
   ; Also expose it on the standard uninstall entry used by Apps & Features and

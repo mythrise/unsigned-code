@@ -77,7 +77,9 @@ const getBase = (appId: string): Configuration => ({
   nsis: {
     oneClick: false,
     perMachine: false,
-    allowToChangeInstallationDirectory: true,
+    // installer.nsh provides a parent-directory picker and always installs into
+    // its "unassigned" child directory.
+    allowToChangeInstallationDirectory: false,
     include: "installer.nsh",
     createDesktopShortcut: true,
     createStartMenuShortcut: true,

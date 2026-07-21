@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-beta.5] - 2026-07-21
+
+### Changed
+
+- Made the Windows installer treat the selected path as a parent directory and install into an automatically created
+  `unassigned` child folder.
+- Fixed the desktop model catalog to the 11 relay models verified for OpenAI-compatible chat completions.
+
 ## [0.1.0-beta.4] - 2026-07-21
 
 ### Changed
