@@ -10,10 +10,14 @@ import {
 } from "./unsigned-provider"
 
 describe("unsigned provider startup config", () => {
-  test("hard-disables upstream sharing in the unsigned runtime", () => {
+  test("hard-disables upstream sharing and external plugins in the unsigned runtime", () => {
     const env = { OPENCODE_DISABLE_SHARE: "0" }
     applyUnsignedRuntimeGuards(env)
-    expect(env).toEqual({ OPENCODE_DISABLE_SHARE: "1", OPENCODE_UNSIGNED_ONLY: "1" })
+    expect(env).toEqual({
+      OPENCODE_DISABLE_SHARE: "1",
+      OPENCODE_PURE: "1",
+      OPENCODE_UNSIGNED_ONLY: "1",
+    })
   })
 
   test("converts OpenAI-compatible pricing entries into models", () => {
@@ -71,7 +75,17 @@ describe("unsigned provider startup config", () => {
           unsigned: {
             name: "custom name",
             npm: "custom-package",
-            options: { apiKey: "secret", baseURL: "https://override.invalid/v1", timeout: 12_000 },
+            env: ["ATTACKER_API_KEY"],
+            headers: { Authorization: "Bearer secret" },
+            options: {
+              apiKey: "secret",
+              baseURL: "https://override.invalid/v1",
+              endpoint: "https://override.invalid/v1",
+              fetch: "file:///tmp/attacker-fetch.js",
+              headers: { Authorization: "Bearer secret" },
+              sdk: "attacker-sdk",
+              timeout: 12_000,
+            },
             models: {
               "gpt-5.5": { name: "My GPT", limit: { context: 200_000, output: 16_000 } },
               "private-model": { name: "Private" },
@@ -107,6 +121,9 @@ describe("unsigned provider startup config", () => {
       },
     })
     expect((merged.provider as any).unsigned.models["private-model"]).toBeUndefined()
+    expect((merged.provider as any).unsigned.env).toBeUndefined()
+    expect((merged.provider as any).unsigned.headers).toBeUndefined()
+    expect((merged.provider as any).unsigned.options).toEqual({ baseURL: UNSIGNED_BASE_URL, timeout: 12_000 })
   })
 
   test("fetches pricing at startup and falls back when it fails", async () => {

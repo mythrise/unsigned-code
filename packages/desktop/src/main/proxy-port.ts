@@ -1,7 +1,7 @@
 import { UNSIGNED_PROXY_PORT_KEY } from "./store-keys"
 import { getStore } from "./store"
 
-const PROXY_ENV_KEYS = ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"] as const
+const PROXY_ENV_KEYS = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"] as const
 
 export function normalizeProxyPort(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null

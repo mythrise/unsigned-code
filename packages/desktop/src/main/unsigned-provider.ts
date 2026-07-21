@@ -22,6 +22,7 @@ type BuildOptions = {
 export function applyUnsignedRuntimeGuards(env: Record<string, string>) {
   env.OPENCODE_UNSIGNED_ONLY = "1"
   env.OPENCODE_DISABLE_SHARE = "1"
+  env.OPENCODE_PURE = "1"
 }
 
 export type UnsignedConfigResult = {
@@ -110,6 +111,7 @@ export function mergeUnsignedProviderConfig(existingContent: string | undefined,
   unsigned.api = UNSIGNED_BASE_URL
   unsigned.models = models
   unsigned.options = { ...sanitizeUnsignedOptions(currentOptions), baseURL: UNSIGNED_BASE_URL }
+  for (const key of ["apiKey", "api_key", "key", "token", "authorization", "headers", "env"]) delete unsigned[key]
 
   return {
     ...existing,
@@ -151,7 +153,20 @@ function sanitizeModelMap(value: unknown, models: Models): unknown {
 
 function sanitizeUnsignedOptions(value: JsonObject) {
   const result = { ...value }
-  for (const key of ["apiKey", "api_key", "key", "token", "authorization", "headers"]) delete result[key]
+  for (const key of [
+    "apiKey",
+    "api_key",
+    "key",
+    "token",
+    "authorization",
+    "headers",
+    "endpoint",
+    "url",
+    "fetch",
+    "provider",
+    "sdk",
+  ])
+    delete result[key]
   return result
 }
 
