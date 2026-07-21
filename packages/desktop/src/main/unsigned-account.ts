@@ -104,10 +104,7 @@ export class UnsignedAccountController {
 
   async update(id: number, input: UnsignedTokenMutationInput) {
     input = validatedMutation(input)
-    const current = this.#findToken(id)
-    if (!current) await this.refresh()
-    const token = this.#findToken(id)
-    if (!token) throw new Error("找不到要更新的 API Key")
+    const token = await this.#requireToken(id)
 
     if (!token.internal) {
       await this.#request(`/api/desktop/tokens/${id}`, {
@@ -125,15 +122,15 @@ export class UnsignedAccountController {
   }
 
   async delete(id: number) {
-    const token = this.#findToken(id)
-    if (token?.internal) throw new Error("unansigned code 内置密钥受保护，不能删除")
+    const token = await this.#requireToken(id)
+    if (token.internal) throw new Error("unansigned code 内置密钥受保护，不能删除")
     await this.#request(`/api/desktop/tokens/${id}`, { method: "DELETE" })
     return this.refresh()
   }
 
   async reveal(id: number) {
-    const token = this.#findToken(id)
-    if (token?.internal) throw new Error("unansigned code 内置密钥不允许显示或导出")
+    const token = await this.#requireToken(id)
+    if (token.internal) throw new Error("unansigned code 内置密钥不允许显示或导出")
     const payload = await this.#request(`/api/desktop/tokens/${id}/key`, { method: "POST" })
     const data = unwrap(payload)
     const key = stringField(data, "key") || stringField(payload, "key")
@@ -324,6 +321,15 @@ export class UnsignedAccountController {
     return this.#state.externalTokens.find((token) => token.id === id)
   }
 
+  async #requireToken(id: number) {
+    const current = this.#findToken(id)
+    if (current) return current
+    await this.refresh()
+    const token = this.#findToken(id)
+    if (!token) throw new Error("找不到要管理的 API Key")
+    return token
+  }
+
   async #request(path: string, init: RequestInit = {}): Promise<JsonRecord> {
     const headers = new Headers(init.headers)
     headers.set("accept", "application/json")
@@ -511,7 +517,7 @@ function resolvedTimeZone() {
 function validatedMutation(input: UnsignedTokenMutationInput): UnsignedTokenMutationInput {
   const name = input.name.trim()
   if (!name || name.length > 50) throw new Error("API Key 名称必须为 1–50 个字符")
-  if (input.expiresAt && !Number.isFinite(Date.parse(input.expiresAt))) throw new Error("过期时间无效")
+  if (input.expiresAt && !validExpiry(input.expiresAt)) throw new Error("过期时间无效")
   const normalizeQuota = (value: UnsignedQuotaLimit): UnsignedQuotaLimit => {
     const limit = value.limitUSD
     if (limit !== null && (!Number.isFinite(limit) || limit < 0)) throw new Error("限额必须是非负数")
@@ -548,9 +554,22 @@ function validatedMutation(input: UnsignedTokenMutationInput): UnsignedTokenMuta
 
 function toUnixSeconds(value: string | null) {
   if (!value) return -1
+  if (!validExpiry(value)) return -1
   const timestamp = Date.parse(value)
   if (!Number.isFinite(timestamp)) return -1
   return Math.floor(timestamp / 1000)
+}
+
+function validExpiry(value: string) {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z)?$/)
+  if (!match) return false
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return false
+  return (
+    date.getUTCFullYear() === Number(match[1]) &&
+    date.getUTCMonth() + 1 === Number(match[2]) &&
+    date.getUTCDate() === Number(match[3])
+  )
 }
 
 function expiryField(value: JsonRecord) {
