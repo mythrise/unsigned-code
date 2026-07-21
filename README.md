@@ -8,17 +8,17 @@ unansigned Base URL、模型目录、账户登录、专属密钥、Agent 小队�
 [![Release](https://img.shields.io/github/v/release/mythrise/unsigned-code?display_name=tag)](https://github.com/mythrise/unsigned-code/releases)
 [![Desktop build](https://github.com/mythrise/unsigned-code/actions/workflows/publish.yml/badge.svg)](https://github.com/mythrise/unsigned-code/actions/workflows/publish.yml)
 
-当前测试版本：`0.1.0-beta.3`。
+当前测试版本：`0.1.0-beta.4`。
 
 ## 下载
 
 从 [GitHub Releases](https://github.com/mythrise/unsigned-code/releases) 下载对应平台的安装包：
 
-| 平台                | 安装包                                                                                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| macOS Apple Silicon | `unansigned-code-mac-arm64.dmg`                                                                              |
-| macOS Intel         | `unansigned-code-mac-x64.dmg`                                                                                |
-| Windows x64         | `unansigned-code-win-x64.exe`                                                                                |
+| 平台                | 安装包                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| macOS Apple Silicon | `unansigned-code-mac-arm64.dmg`                                                                                  |
+| macOS Intel         | `unansigned-code-mac-x64.dmg`                                                                                    |
+| Windows x64         | `unansigned-code-win-x64.exe`                                                                                    |
 | Linux x64           | `unansigned-code-linux-x86_64.AppImage`、`unansigned-code-linux-amd64.deb` 或 `unansigned-code-linux-x86_64.rpm` |
 
 未签名测试版在 macOS 和 Windows 上可能出现系统安全提示；正式签名和 Apple 公证状态会在每个 Release 的说明中标注。
@@ -67,7 +67,7 @@ cd ../opencode && bun test test/agent/agent.test.ts test/provider/transform.test
 
 ```bash
 cd packages/desktop
-OPENCODE_VERSION=0.1.0-beta.3 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
+OPENCODE_VERSION=0.1.0-beta.4 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
 CSC_IDENTITY_AUTO_DISCOVERY=false bun run package:mac -- --arm64 --publish never \
   -c.mac.identity=- -c.mac.notarize=false -c.dmg.sign=false
 ```

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-beta.4] - 2026-07-21
+
+### Changed
+
+- Replaced the Windows one-click installer with an assisted NSIS wizard that lets users choose the installation
+  directory.
+
+### Fixed
+
+- Made normal Windows uninstalls remove application-owned Electron profiles, login cookies and sessions, sidecar
+  state, updater cache, shortcuts, and protocol registration while preserving external project directories.
+
 ## [0.1.0-beta.3] - 2026-07-20
 
 ### Fixed
