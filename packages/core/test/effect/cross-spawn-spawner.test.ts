@@ -127,6 +127,52 @@ describe("cross-spawn spawner", () => {
         expect(Exit.isFailure(exit)).toBe(true)
       }),
     )
+
+    fx.effect(
+      "uses a long cwd when spawning commands on Windows",
+      Effect.gen(function* () {
+        if (process.platform !== "win32") return
+
+        const tmp = yield* Effect.acquireRelease(
+          Effect.promise(() => tmpdir()),
+          (tmp) => Effect.promise(() => tmp[Symbol.asyncDispose]()),
+        )
+        const dir = Array.from({ length: 6 }, (_, index) => `segment-${index}-${"x".repeat(40)}`).reduce(
+          (result, segment) => path.join(result, segment),
+          tmp.path,
+        )
+        expect(dir.length).toBeGreaterThanOrEqual(260)
+        yield* Effect.promise(() => fs.mkdir(dir, { recursive: true }))
+
+        const out = yield* ChildProcessSpawner.ChildProcessSpawner.use((svc) =>
+          svc.string(
+            ChildProcess.make(
+              process.execPath,
+              [
+                "-e",
+                "process.stdout.write(JSON.stringify({ cwd: process.cwd(), real: require('node:fs').realpathSync.native('.') }))",
+              ],
+              { cwd: dir },
+            ),
+          ),
+        )
+        const result = JSON.parse(out) as { cwd: string; real: string }
+        expect(result.cwd.length).toBeLessThan(260)
+        expect(path.basename(result.cwd)).toBe("cwd")
+        expect(path.basename(path.dirname(result.cwd)).startsWith("opencode-cwd-")).toBe(true)
+        expect(yield* Effect.promise(() => fs.realpath(result.real))).toBe(
+          yield* Effect.promise(() => fs.realpath(dir)),
+        )
+        expect(
+          yield* Effect.promise(() =>
+            fs.stat(result.cwd).then(
+              () => true,
+              () => false,
+            ),
+          ),
+        ).toBe(false)
+      }),
+    )
   })
 
   describe("env option", () => {
@@ -195,7 +241,7 @@ describe("cross-spawn spawner", () => {
     fx.effect(
       "captures stdout via .all when no stderr",
       Effect.gen(function* () {
-        const handle = yield* ChildProcess.make("echo", ["hello from stdout"])
+        const handle = yield* js('process.stdout.write("hello from stdout")')
         const all = yield* decodeByteStream(handle.all)
         expect(all).toBe("hello from stdout")
       }),

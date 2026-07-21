@@ -8,8 +8,10 @@ import { Config } from "./config"
 import { EventV2 } from "./event"
 import { Location } from "./location"
 import { PtyID } from "./pty/schema"
+import { prepareWindowsPtyLaunch } from "./pty/windows-spawn"
 import { Shell } from "./shell"
 import { lazy } from "./util/lazy"
+import { createWindowsCwdAlias, type WindowsCwdAlias } from "./windows-cwd"
 
 const BUFFER_LIMIT = 1024 * 1024 * 2
 // Exited sessions stay observable (status, exit code, retained output) until removed explicitly.
@@ -34,6 +36,7 @@ type Active = {
   cursor: number
   subscribers: Map<object, Subscriber>
   listeners: Disp[]
+  cwdAlias: WindowsCwdAlias
 }
 
 export const Info = Pty.Info
@@ -121,6 +124,7 @@ const layer = Layer.effect(
           session.process.kill()
         } catch {}
       }
+      session.cwdAlias.dispose()
       notifyEnd(session, {})
     }
 
@@ -180,7 +184,13 @@ const layer = Layer.effect(
       }
       yield* Effect.logInfo("creating session", { id, cmd: command, args, cwd })
       const { spawn } = yield* Effect.promise(() => pty())
-      const proc = yield* Effect.sync(() => spawn(command, args, { name: "xterm-256color", cwd, env }))
+      const cwdAlias = yield* Effect.sync(() => createWindowsCwdAlias(cwd))
+      const launch = yield* Effect.sync(() => prepareWindowsPtyLaunch({ command, args, cwd: cwdAlias.cwd })).pipe(
+        Effect.onError(() => Effect.sync(cwdAlias.dispose)),
+      )
+      const proc = yield* Effect.sync(() =>
+        spawn(launch.command, launch.args, { name: "xterm-256color", cwd: launch.cwd, env }),
+      ).pipe(Effect.onError(() => Effect.sync(cwdAlias.dispose)))
       const info: Info = {
         id,
         title: input.title || `Terminal ${id.slice(-4)}`,
@@ -198,6 +208,7 @@ const layer = Layer.effect(
         cursor: 0,
         subscribers: new Map(),
         listeners: [],
+        cwdAlias,
       }
       sessions.set(id, session)
       session.listeners.push(
@@ -222,6 +233,7 @@ const layer = Layer.effect(
         }),
         proc.onExit(({ exitCode }) => {
           if (session.info.status === "exited") return
+          session.cwdAlias.dispose()
           session.info.status = "exited"
           session.info.exitCode = exitCode
           notifyEnd(session, { exitCode })
@@ -239,6 +251,7 @@ const layer = Layer.effect(
           )
         }),
       )
+      if (launch.startupInput) proc.write(launch.startupInput)
       yield* events.publish(Event.Created, { info })
       return info
     })

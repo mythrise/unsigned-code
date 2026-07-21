@@ -26,6 +26,7 @@ import { PassThrough } from "node:stream"
 import launch from "cross-spawn"
 import { makeGlobalNode } from "./effect/app-node"
 import { filesystem, path } from "./effect/app-node-platform"
+import { createWindowsCwdAlias } from "./windows-cwd"
 
 const toError = (err: unknown): Error => (err instanceof globalThis.Error ? err : new globalThis.Error(String(err)))
 
@@ -103,7 +104,25 @@ export const make = Effect.gen(function* () {
   const cwd = Effect.fnUntraced(function* (opts: ChildProcess.CommandOptions) {
     if (Predicate.isUndefined(opts.cwd)) return undefined
     yield* fs.access(opts.cwd)
-    return path.resolve(opts.cwd)
+    const dir = path.resolve(opts.cwd)
+    const alias = yield* Effect.acquireRelease(
+      Effect.try({
+        try: () => createWindowsCwdAlias(dir),
+        catch: (cause) => {
+          const error = toError(cause) as NodeJS.ErrnoException
+          return PlatformError.systemError({
+            _tag: toTag(error),
+            module: "FileSystem",
+            method: "junction",
+            pathOrDescriptor: dir,
+            syscall: error.syscall,
+            cause: error,
+          })
+        },
+      }),
+      (alias) => Effect.sync(alias.dispose),
+    )
+    return alias.cwd
   })
 
   const env = (opts: ChildProcess.CommandOptions) =>
@@ -268,6 +287,9 @@ export const make = Effect.gen(function* () {
     Effect.callback<readonly [NodeChildProcess.ChildProcess, ExitSignal], PlatformError.PlatformError>((resume) => {
       const signal = Deferred.makeUnsafe<readonly [code: number | null, signal: NodeJS.Signals | null]>()
       const proc = launch(command.command, command.args, opts)
+      if (process.platform === "win32") {
+        for (const stream of proc.stdio) stream?.on("error", () => {})
+      }
       let end = false
       let exit: readonly [code: number | null, signal: NodeJS.Signals | null] | undefined
       proc.on("error", (err) => {
