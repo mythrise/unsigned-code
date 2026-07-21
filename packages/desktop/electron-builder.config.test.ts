@@ -55,7 +55,7 @@ test("uses the unansigned product identity for production", async () => {
   expect(config.productName).toBe("unansigned code")
   expect(config.artifactName).toBe("unansigned-code-${os}-${arch}.${ext}")
   expect(config.protocols).toEqual({ name: "unansigned code", schemes: ["unsigned"] })
-  expect(config.extraResources).toBeUndefined()
+  expect(config.extraResources).toEqual([{ from: "resources/icons", to: "icons" }])
   expect(config.publish).toEqual({
     provider: "github",
     owner: "mythrise",

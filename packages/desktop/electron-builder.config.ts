@@ -48,6 +48,7 @@ const getBase = (appId: string): Configuration => ({
     desktopName: `${appId}.desktop`,
   },
   files: ["out/**/*", "resources/**/*"],
+  extraResources: [{ from: "resources/icons", to: "icons" }],
   mac: {
     category: "public.app-category.developer-tools",
     icon: `resources/icons/icon.icns`,
