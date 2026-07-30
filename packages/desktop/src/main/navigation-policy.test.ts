@@ -66,6 +66,7 @@ describe("desktop renderer navigation policy", () => {
       "data:text/html,hello",
       "javascript:alert(1)",
       "unsigned://settings",
+      "C:\\Users\\测试 User\\project\\readme.md",
       "https://user:secret@example.com/private",
       "/relative/path",
       "not a url",

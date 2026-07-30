@@ -12,7 +12,7 @@ import { Deferred, Effect, Fiber } from "effect"
 import contextMenu from "electron-context-menu"
 
 import type { ServerReadyData } from "../preload/types"
-import { checkAppExists, resolveAppPath } from "./apps"
+import { checkAppExists, resolveAppPath, resolvePowerShell7Path } from "./apps"
 import { CHANNEL } from "./constants"
 import { registerIpcHandlers, sendDeepLinks, sendMenuCommand } from "./ipc"
 import { forwardInitializationFailure } from "./initialization"
@@ -210,6 +210,10 @@ const main = Effect.gen(function* () {
   }
 
   preferAppEnv()
+  if (process.platform === "win32") {
+    const pwsh = yield* Effect.promise(() => resolvePowerShell7Path())
+    if (pwsh) process.env.OPENCODE_PWSH_PATH = pwsh
+  }
 
   app.on("second-instance", (_event: Event, argv: string[]) => {
     const urls = argv.filter((arg: string) => arg.startsWith("unsigned://"))

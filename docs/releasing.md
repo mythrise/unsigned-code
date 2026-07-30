@@ -22,8 +22,8 @@ Local Apple Silicon test build:
 ```bash
 bun install --frozen-lockfile --os=darwin --cpu=arm64
 cd packages/desktop
-OPENCODE_VERSION=0.1.0-beta.3 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
-OPENCODE_VERSION=0.1.0-beta.3 OPENCODE_CHANNEL=prod \
+OPENCODE_VERSION=0.1.0-beta.5 OPENCODE_CHANNEL=prod bun ./scripts/prepare.ts
+OPENCODE_VERSION=0.1.0-beta.5 OPENCODE_CHANNEL=prod \
   CSC_IDENTITY_AUTO_DISCOVERY=false \
   bun run package:mac -- --arm64 --publish never \
   -c.mac.identity=- -c.mac.notarize=false -c.dmg.sign=false

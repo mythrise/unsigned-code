@@ -21,8 +21,10 @@ describe("unsigned proxy port", () => {
     expect(env).toEqual({
       HTTP_PROXY: "http://127.0.0.1:7890",
       HTTPS_PROXY: "http://127.0.0.1:7890",
+      ALL_PROXY: "http://127.0.0.1:7890",
       http_proxy: "http://127.0.0.1:7890",
       https_proxy: "http://127.0.0.1:7890",
+      all_proxy: "http://127.0.0.1:7890",
     })
   })
 })

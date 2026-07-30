@@ -229,6 +229,35 @@ describe("unsigned account controller", () => {
     expect(requested).toBe(false)
   })
 
+  test("protects the internal key before account state has been hydrated", async () => {
+    let destructiveRequest = false
+    const controller = new UnsignedAccountController({
+      fetchAccount: async (input, init) => {
+        const url = new URL(input)
+        if ((init?.method === "DELETE" || url.pathname.endsWith("/key")) && url.pathname.includes("/tokens/27")) {
+          destructiveRequest = true
+        }
+        if (url.pathname === "/api/desktop/bootstrap")
+          return json({
+            success: true,
+            data: {
+              user: { id: 2, username: "alice" },
+              token: { id: 27, purpose: "desktop_internal", key: "sk-internal", status: 1 },
+            },
+          })
+        if (url.pathname === "/api/desktop/tokens")
+          return json({ data: [{ id: 27, purpose: "desktop_internal", status: 1 }] })
+        if (url.pathname === "/api/desktop/token-limits") return json({ data: [] })
+        throw new Error(`Unexpected request: ${url.href}`)
+      },
+      syncProviderAuth: async () => undefined,
+    })
+
+    await expect(controller.delete(27)).rejects.toThrow("不能删除")
+    await expect(controller.reveal(27)).rejects.toThrow("不允许显示")
+    expect(destructiveRequest).toBe(false)
+  })
+
   test("validates quota inputs before creating an external key", async () => {
     const controller = new UnsignedAccountController({
       fetchAccount: async () => {
@@ -238,5 +267,7 @@ describe("unsigned account controller", () => {
     })
 
     await expect(controller.create(mutation({ day: { limitUSD: -1 } }))).rejects.toThrow("限额")
+    await expect(controller.create(mutation({ day: { limitUSD: Number.NaN } }))).rejects.toThrow("限额")
+    await expect(controller.create(mutation({ expiresAt: "2027-02-31T23:59:59.999Z" }))).rejects.toThrow("过期")
   })
 })

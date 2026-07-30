@@ -4,7 +4,21 @@ export const UNSIGNED_PROVIDER_NPM = "@ai-sdk/openai-compatible"
 export const UNSIGNED_BASE_URL = "https://newapi.54-249-214-114.sslip.io/v1"
 export const UNSIGNED_PRICING_URL = "https://newapi.54-249-214-114.sslip.io/api/pricing"
 
-export const UNSIGNED_FALLBACK_MODEL_IDS = ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5"] as const
+export const UNSIGNED_FALLBACK_MODEL_IDS = [
+  "codex-auto-review",
+  "gemini-3-flash-agent",
+  "gemini-pro-agent",
+  "gpt-5.4",
+  "gpt-5.4-mini",
+  "gpt-5.5",
+  "gpt-5.6-luna",
+  "gpt-5.6-sol",
+  "gpt-5.6-terra",
+  "grok-4.5",
+  "grok-composer-2.5-fast",
+] as const
+
+const UNSIGNED_DEFAULT_MODEL_IDS = ["gpt-5.6-sol", "gpt-5.5"] as const
 
 type JsonObject = Record<string, unknown>
 type Models = Record<string, JsonObject>
@@ -22,6 +36,7 @@ type BuildOptions = {
 export function applyUnsignedRuntimeGuards(env: Record<string, string>) {
   env.OPENCODE_UNSIGNED_ONLY = "1"
   env.OPENCODE_DISABLE_SHARE = "1"
+  env.OPENCODE_PURE = "1"
 }
 
 export type UnsignedConfigResult = {
@@ -61,8 +76,8 @@ export function modelsFromPricing(payload: unknown): Models {
   if (payload.success === false) throw new Error("Unansigned pricing response reported failure")
   if (!Array.isArray(payload.data)) throw new Error("Unansigned pricing response does not contain a model list")
 
-  const ids: string[] = []
-  const seen = new Set<string>()
+  const selectable = new Set<string>(UNSIGNED_FALLBACK_MODEL_IDS)
+  let hasSelectableModel = false
   for (const item of payload.data) {
     if (!isObject(item)) continue
     if (
@@ -75,13 +90,13 @@ export function modelsFromPricing(payload: unknown): Models {
     const id = [item.model_name, item.model, item.id, item.name]
       .find((value): value is string => typeof value === "string" && value.trim().length > 0)
       ?.trim()
-    if (!id || isImageOnlyModel(id) || seen.has(id)) continue
-    seen.add(id)
-    ids.push(id)
+    if (!id || isImageOnlyModel(id) || !selectable.has(id)) continue
+    hasSelectableModel = true
   }
 
-  if (ids.length === 0) throw new Error("Unansigned pricing response contains no OpenAI-compatible models")
-  return modelsFromIDs(ids)
+  if (!hasSelectableModel)
+    throw new Error("Unansigned pricing response contains no selectable OpenAI-compatible models")
+  return modelsFromIDs(UNSIGNED_FALLBACK_MODEL_IDS)
 }
 
 export function mergeUnsignedProviderConfig(existingContent: string | undefined, models: Models): JsonObject {
@@ -110,6 +125,7 @@ export function mergeUnsignedProviderConfig(existingContent: string | undefined,
   unsigned.api = UNSIGNED_BASE_URL
   unsigned.models = models
   unsigned.options = { ...sanitizeUnsignedOptions(currentOptions), baseURL: UNSIGNED_BASE_URL }
+  for (const key of ["apiKey", "api_key", "key", "token", "authorization", "headers", "env"]) delete unsigned[key]
 
   return {
     ...existing,
@@ -132,7 +148,7 @@ function unsignedModelReference(value: unknown, models: Models) {
     const id = value.slice(UNSIGNED_PROVIDER_ID.length + 1)
     if (Object.hasOwn(models, id)) return value
   }
-  const id = UNSIGNED_FALLBACK_MODEL_IDS.find((candidate) => Object.hasOwn(models, candidate)) ?? Object.keys(models)[0]
+  const id = UNSIGNED_DEFAULT_MODEL_IDS.find((candidate) => Object.hasOwn(models, candidate)) ?? Object.keys(models)[0]
   if (!id) throw new Error("Unansigned provider has no selectable model")
   return `${UNSIGNED_PROVIDER_ID}/${id}`
 }
@@ -151,7 +167,20 @@ function sanitizeModelMap(value: unknown, models: Models): unknown {
 
 function sanitizeUnsignedOptions(value: JsonObject) {
   const result = { ...value }
-  for (const key of ["apiKey", "api_key", "key", "token", "authorization", "headers"]) delete result[key]
+  for (const key of [
+    "apiKey",
+    "api_key",
+    "key",
+    "token",
+    "authorization",
+    "headers",
+    "endpoint",
+    "url",
+    "fetch",
+    "provider",
+    "sdk",
+  ])
+    delete result[key]
   return result
 }
 

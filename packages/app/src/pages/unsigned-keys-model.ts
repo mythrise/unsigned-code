@@ -105,8 +105,17 @@ export function unsignedTokenMutation(draft: UnsignedTokenDraft): {
 
   let expiresAt: string | null = null
   if (draft.expiresAt.trim()) {
-    const expires = new Date(`${draft.expiresAt.trim()}T23:59:59.999Z`)
-    if (Number.isNaN(expires.getTime())) return { error: "到期日期无效。" }
+    const value = draft.expiresAt.trim()
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (!match) return { error: "到期日期无效。" }
+    const expires = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59, 999))
+    if (
+      expires.getUTCFullYear() !== Number(match[1]) ||
+      expires.getUTCMonth() + 1 !== Number(match[2]) ||
+      expires.getUTCDate() !== Number(match[3])
+    ) {
+      return { error: "到期日期无效。" }
+    }
     expiresAt = expires.toISOString()
   }
 

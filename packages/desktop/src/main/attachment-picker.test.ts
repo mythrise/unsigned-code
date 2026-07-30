@@ -74,6 +74,14 @@ describe("picked file authorizations", () => {
     await expect(authorizations.read(2, token, "a.txt")).rejects.toThrow("not selected")
   })
 
+  test("treats Windows drive, Unicode and space-containing paths as opaque picker values", async () => {
+    const authorizations = createPickedFileAuthorizations(read)
+    const path = "D:\\项目 文件\\附件 image.png"
+    const token = authorizations.add(1, [path])
+
+    expect(new TextDecoder().decode(await authorizations.read(1, token, path))).toBe(path)
+  })
+
   test("charges actual reads against the selection budget", async () => {
     const authorizations = createPickedFileAuthorizations(async (_path, maxBytes) => {
       if (6 > maxBytes) throw new Error("budget exceeded")

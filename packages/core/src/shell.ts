@@ -3,7 +3,7 @@ export * as Shell from "./shell"
 import path from "path"
 import { spawn, type ChildProcess } from "child_process"
 import { readFile } from "fs/promises"
-import { statSync } from "fs"
+import { lstatSync, statSync } from "fs"
 import { setTimeout as sleep } from "node:timers/promises"
 import { Flag } from "./flag/flag"
 import { FSUtil } from "./fs-util"
@@ -60,7 +60,26 @@ export async function killTree(proc: ChildProcess, opts?: { exited?: () => boole
 }
 
 function stat(file: string) {
-  return statSync(file, { throwIfNoEntry: false }) ?? undefined
+  try {
+    return statSync(file, { throwIfNoEntry: false }) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+function lstat(file: string) {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false }) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+function windowsAppsPowerShell(file: string) {
+  if (process.platform !== "win32") return false
+  const normalized = FSUtil.windowsPath(file).replaceAll("/", "\\").toLowerCase()
+  if (!normalized.includes("\\windowsapps\\") || !normalized.endsWith("\\pwsh.exe")) return false
+  return lstat(file)?.isSymbolicLink() === true
 }
 
 function full(file: string) {
@@ -89,6 +108,7 @@ function rooted(file: string) {
 function resolve(file: string) {
   const shell = full(file)
   if (rooted(shell)) {
+    if (windowsAppsPowerShell(shell)) return shell
     if (stat(shell)?.isFile()) return shell
     return
   }
@@ -98,7 +118,7 @@ function resolve(file: string) {
 function win() {
   return Array.from(
     new Set(
-      [which("pwsh"), which("powershell"), gitbash(), process.env.COMSPEC || "cmd.exe"]
+      [which("pwsh"), powershell7(), which("powershell"), gitbash(), process.env.COMSPEC || "cmd.exe"]
         .filter((item): item is string => Boolean(item))
         .map(full),
     ),
@@ -127,6 +147,16 @@ export function gitbash() {
   if (!git) return
   const file = path.join(git, "..", "..", "bin", "bash.exe")
   if (stat(file)?.size) return file
+}
+
+function powershell7() {
+  const candidates = [
+    process.env.OPENCODE_PWSH_PATH,
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Microsoft", "WindowsApps", "pwsh.exe"),
+    process.env.USERPROFILE &&
+      path.join(process.env.USERPROFILE, "AppData", "Local", "Microsoft", "WindowsApps", "pwsh.exe"),
+  ].filter((item): item is string => Boolean(item))
+  return candidates.find(resolve)
 }
 
 function fallback() {
@@ -158,7 +188,7 @@ function info(file: string): Item {
   const n = name(item)
   return {
     path: item,
-    name: resolve(n) ? n : item,
+    name: resolve(n) || windowsAppsPowerShell(item) ? n : item,
     acceptable: ok(item),
   }
 }

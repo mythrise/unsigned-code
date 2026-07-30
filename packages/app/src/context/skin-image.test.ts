@@ -13,6 +13,7 @@ describe("skin image validation", () => {
     expect(isSupportedSkinMime("", "cover.webp")).toBe(true)
     expect(isSupportedSkinMime("application/octet-stream", "cover.jpg")).toBe(true)
     expect(skinMimeFromName("COVER.JPEG")).toBe("image/jpeg")
+    expect(skinMimeFromName("C:\\Users\\测试 User\\Pictures\\银黑 skin.PNG")).toBe("image/png")
   })
 
   test("does not let an unsupported declared MIME hide behind an extension", () => {

@@ -74,6 +74,10 @@ describe("unsigned API key drafts", () => {
     date.expiresAt = "not-a-date"
     expect(unsignedTokenMutation(date).error).toBe("到期日期无效。")
 
+    const normalizedDate = unsignedTokenDraft(token)
+    normalizedDate.expiresAt = "2027-02-31"
+    expect(unsignedTokenMutation(normalizedDate).error).toBe("到期日期无效。")
+
     const duplicate = unsignedTokenDraft(token)
     duplicate.projects.push({ ...duplicate.projects[0] })
     expect(unsignedTokenMutation(duplicate).error).toContain("额度重复")

@@ -3,6 +3,63 @@ import { UNSIGNED_ORIGIN } from "./unsigned-window-policy"
 export const UNSIGNED_LOGIN_PATH = "/sign-in"
 export const UNSIGNED_LOGIN_URL = new URL(UNSIGNED_LOGIN_PATH, UNSIGNED_ORIGIN).href
 
+const unsignedLoginRemoteBrand = "unsigned 中转站"
+export const UNSIGNED_LOGIN_DISPLAY_BRAND = "unansigned 中转站"
+
+export function unsignedLoginBrandScript() {
+  return `(${installUnsignedLoginBrand.toString()})(${JSON.stringify(UNSIGNED_ORIGIN)},${JSON.stringify(unsignedLoginRemoteBrand)},${JSON.stringify(UNSIGNED_LOGIN_DISPLAY_BRAND)})`
+}
+
+function installUnsignedLoginBrand(expectedOrigin: string, remoteBrand: string, displayBrand: string) {
+  if (location.origin !== expectedOrigin) return false
+
+  const state = globalThis as typeof globalThis & { __unansignedLoginBrandObserver?: MutationObserver }
+  const blocked = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TEXTAREA", "OPTION"])
+  const replace = (value: string) => value.split(remoteBrand).join(displayBrand)
+  const replaceText = (root: Node) => {
+    if (root.nodeType === Node.TEXT_NODE) {
+      if (!root.parentElement || blocked.has(root.parentElement.tagName)) return
+      const value = root.nodeValue ?? ""
+      const next = replace(value)
+      if (next !== value) root.nodeValue = next
+      return
+    }
+    if (root.nodeType === Node.ELEMENT_NODE && blocked.has((root as Element).tagName)) return
+    if (
+      root.nodeType !== Node.ELEMENT_NODE &&
+      root.nodeType !== Node.DOCUMENT_NODE &&
+      root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE
+    )
+      return
+
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) replaceText(node)
+  }
+  const apply = (root: Node) => {
+    const title = document.title
+    const next = replace(title)
+    if (next !== title) document.title = next
+    replaceText(root)
+  }
+
+  const root = document.documentElement
+  if (!root) return false
+  apply(root)
+  if (state.__unansignedLoginBrandObserver) return true
+
+  state.__unansignedLoginBrandObserver = new MutationObserver((records) => {
+    records.forEach((record) => {
+      if (record.type === "characterData") replaceText(record.target)
+      record.addedNodes.forEach(replaceText)
+    })
+    const title = document.title
+    const next = replace(title)
+    if (next !== title) document.title = next
+  })
+  state.__unansignedLoginBrandObserver.observe(root, { childList: true, subtree: true, characterData: true })
+  return true
+}
+
 export type UnsignedLoginAction = { type: "retry" } | { type: "save-proxy"; port: number } | { type: "clear-proxy" }
 
 export function isAbortedNavigationError(error: unknown) {

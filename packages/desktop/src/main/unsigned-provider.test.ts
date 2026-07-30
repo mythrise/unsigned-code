@@ -10,26 +10,53 @@ import {
 } from "./unsigned-provider"
 
 describe("unsigned provider startup config", () => {
-  test("hard-disables upstream sharing in the unsigned runtime", () => {
-    const env = { OPENCODE_DISABLE_SHARE: "0" }
-    applyUnsignedRuntimeGuards(env)
-    expect(env).toEqual({ OPENCODE_DISABLE_SHARE: "1", OPENCODE_UNSIGNED_ONLY: "1" })
+  test("defines the complete fixed selectable catalog", () => {
+    expect([...UNSIGNED_FALLBACK_MODEL_IDS]).toEqual([
+      "codex-auto-review",
+      "gemini-3-flash-agent",
+      "gemini-pro-agent",
+      "gpt-5.4",
+      "gpt-5.4-mini",
+      "gpt-5.5",
+      "gpt-5.6-luna",
+      "gpt-5.6-sol",
+      "gpt-5.6-terra",
+      "grok-4.5",
+      "grok-composer-2.5-fast",
+    ])
   })
 
-  test("converts OpenAI-compatible pricing entries into models", () => {
-    expect(
-      modelsFromPricing({
-        success: true,
-        data: [
-          { model_name: "gpt-5.6-sol", supported_endpoint_types: ["openai"] },
-          { model_name: "image-only", supported_endpoint_types: ["image-generation"] },
-          { model_name: "gpt-image-2", supported_endpoint_types: ["openai"] },
-          { model_name: " gpt-5.5 " },
-          { model_name: "gpt-5.5" },
-          { model_name: "plain-text-model" },
-        ],
-      }),
-    ).toMatchObject({
+  test("hard-disables upstream sharing and external plugins in the unsigned runtime", () => {
+    const env = { OPENCODE_DISABLE_SHARE: "0" }
+    applyUnsignedRuntimeGuards(env)
+    expect(env).toEqual({
+      OPENCODE_DISABLE_SHARE: "1",
+      OPENCODE_PURE: "1",
+      OPENCODE_UNSIGNED_ONLY: "1",
+    })
+  })
+
+  test("keeps the fixed selectable catalog when pricing is partial", () => {
+    const models = modelsFromPricing({
+      success: true,
+      data: [
+        { model_name: "gpt-5.6-sol", supported_endpoint_types: ["openai"] },
+        { model_name: "image-only", supported_endpoint_types: ["image-generation"] },
+        { model_name: "gpt-image-2", supported_endpoint_types: ["openai"] },
+        { model_name: " gpt-5.5 " },
+        { model_name: "gpt-5.5" },
+        { model_name: "unlisted-model" },
+      ],
+    })
+
+    expect(Object.keys(models)).toEqual([...UNSIGNED_FALLBACK_MODEL_IDS])
+    expect(models).toMatchObject({
+      "codex-auto-review": {
+        name: "codex-auto-review",
+        reasoning: true,
+        tool_call: true,
+        limit: { context: 200_000, output: 64_000 },
+      },
       "gpt-5.6-sol": {
         name: "gpt-5.6-sol",
         reasoning: true,
@@ -42,14 +69,15 @@ describe("unsigned provider startup config", () => {
         tool_call: true,
         limit: { context: 400_000, output: 128_000 },
       },
-      "plain-text-model": {
-        reasoning: false,
+      "gemini-pro-agent": {
+        name: "gemini-pro-agent",
+        reasoning: true,
         tool_call: true,
         limit: { context: 200_000, output: 64_000 },
       },
     })
     expect(() => modelsFromPricing({ data: [{ model_name: "gpt-image-2" }] })).toThrow(
-      "contains no OpenAI-compatible models",
+      "contains no selectable OpenAI-compatible models",
     )
   })
 
@@ -71,7 +99,17 @@ describe("unsigned provider startup config", () => {
           unsigned: {
             name: "custom name",
             npm: "custom-package",
-            options: { apiKey: "secret", baseURL: "https://override.invalid/v1", timeout: 12_000 },
+            env: ["ATTACKER_API_KEY"],
+            headers: { Authorization: "Bearer secret" },
+            options: {
+              apiKey: "secret",
+              baseURL: "https://override.invalid/v1",
+              endpoint: "https://override.invalid/v1",
+              fetch: "file:///tmp/attacker-fetch.js",
+              headers: { Authorization: "Bearer secret" },
+              sdk: "attacker-sdk",
+              timeout: 12_000,
+            },
             models: {
               "gpt-5.5": { name: "My GPT", limit: { context: 200_000, output: 16_000 } },
               "private-model": { name: "Private" },
@@ -107,6 +145,9 @@ describe("unsigned provider startup config", () => {
       },
     })
     expect((merged.provider as any).unsigned.models["private-model"]).toBeUndefined()
+    expect((merged.provider as any).unsigned.env).toBeUndefined()
+    expect((merged.provider as any).unsigned.headers).toBeUndefined()
+    expect((merged.provider as any).unsigned.options).toEqual({ baseURL: UNSIGNED_BASE_URL, timeout: 12_000 })
   })
 
   test("fetches pricing at startup and falls back when it fails", async () => {
@@ -117,13 +158,16 @@ describe("unsigned provider startup config", () => {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ success: true, data: [{ model_name: "remote-model" }] }),
+          json: async () => ({
+            success: true,
+            data: [{ model_name: "gpt-5.4-mini" }, { model_name: "remote-model" }],
+          }),
         }
       },
     })
     expect(calls).toEqual([`GET ${UNSIGNED_PRICING_URL}`])
     expect(live.source).toBe("pricing")
-    expect(live.modelIDs).toEqual(["remote-model"])
+    expect(live.modelIDs).toEqual([...UNSIGNED_FALLBACK_MODEL_IDS])
 
     const fallback = await buildUnsignedConfigContent(undefined, {
       fetch: async () => {

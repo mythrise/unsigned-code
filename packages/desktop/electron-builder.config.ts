@@ -47,7 +47,8 @@ const getBase = (appId: string): Configuration => ({
   extraMetadata: {
     desktopName: `${appId}.desktop`,
   },
-  files: ["out/**/*", "resources/**/*"],
+  files: ["out/**/*", "resources/**/*", "!resources/installer.nsh"],
+  extraResources: [{ from: "resources/icons", to: "icons" }],
   mac: {
     category: "public.app-category.developer-tools",
     icon: `resources/icons/icon.icns`,
@@ -74,10 +75,15 @@ const getBase = (appId: string): Configuration => ({
     verifyUpdateCodeSignature: false,
   },
   nsis: {
-    oneClick: true,
+    oneClick: false,
     perMachine: false,
+    // installer.nsh provides a parent-directory picker and always installs into
+    // its "unassigned" child directory.
+    allowToChangeInstallationDirectory: false,
+    include: "installer.nsh",
+    createDesktopShortcut: true,
+    createStartMenuShortcut: true,
     installerIcon: `resources/icons/icon.ico`,
-    installerHeaderIcon: `resources/icons/icon.ico`,
   },
   linux: {
     icon: `resources/icons`,
