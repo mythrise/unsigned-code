@@ -52,11 +52,12 @@ import { applyProxyPortToEnv, getProxyPort, setProxyPort } from "./proxy-port"
 import { UnsignedAccountController, syncLocalUnsignedAuth } from "./unsigned-account"
 import { closeUnsignedLoginWindow, showUnsignedLoginWindow } from "./unsigned-login-window"
 import { createUnsignedStartupGate } from "./unsigned-startup-gate"
+import { ApiSwitchService } from "./api-switch/service"
 
 const APP_NAMES: Record<string, string> = {
-  dev: "unansigned code Dev",
-  beta: "unansigned code Beta",
-  prod: "unansigned code",
+  dev: "unassigned code Dev",
+  beta: "unassigned code Beta",
+  prod: "unassigned code",
 }
 const APP_IDS: Record<string, string> = {
   dev: "io.unsigned.desktop.dev",
@@ -142,7 +143,7 @@ const main = Effect.gen(function* () {
     process.env.XDG_STATE_HOME = join(root, "state")
     return root
   })()
-  app.setName(app.isPackaged ? APP_NAMES[CHANNEL] : "unansigned code Dev")
+  app.setName(app.isPackaged ? APP_NAMES[CHANNEL] : "unassigned code Dev")
   app.setAppUserModelId(appId)
   app.setPath(
     "userData",
@@ -292,6 +293,7 @@ const main = Effect.gen(function* () {
       await syncLocalUnsignedAuth(ready, key)
     },
   })
+  const apiSwitch = new ApiSwitchService()
   let mainWindowsStarted = false
   const showMainWindows = () => {
     if (mainWindowsStarted) return
@@ -331,7 +333,7 @@ const main = Effect.gen(function* () {
   showLoginState({
     status: "signed-out",
     externalTokens: [],
-    message: "正在验证 unansigned 账户…",
+    message: "正在验证 unassigned 账户…",
   })
   registerIpcHandlers({
     killSidecar: () => killSidecar(),
@@ -364,6 +366,7 @@ const main = Effect.gen(function* () {
     exportDebugLogs: () => exportDebugLogs(),
     recordFatalRendererError: (error) => writeLog("renderer", "fatal renderer error", { ...error }, "error"),
     unsignedAccount,
+    apiSwitch,
   })
   registerWslIpcHandlers(wslServers, WSL_ENABLED)
   void updater.start()

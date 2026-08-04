@@ -75,7 +75,7 @@ export default function UnsignedKeysView() {
   const load = async (refresh = false) => {
     const action = refresh ? platform.unsignedAccountRefresh : platform.unsignedAccountState
     if (!action) {
-      setAccount(emptyAccount("当前运行环境未提供 unansigned 账户管理能力。请使用 unansigned 桌面端。"))
+      setAccount(emptyAccount("当前运行环境未提供 unassigned 账户管理能力。请使用 unassigned 桌面端。"))
       setState("loading", false)
       return
     }
@@ -87,7 +87,7 @@ export default function UnsignedKeysView() {
     } catch (error) {
       const description = errorMessage(error)
       if (state.account.status !== "ready") setAccount(emptyAccount(description))
-      showToast({ variant: "error", title: "无法刷新 unansigned 账户", description })
+      showToast({ variant: "error", title: "无法刷新 unassigned 账户", description })
     } finally {
       setState("loading", false)
       setState("busy", "")
@@ -223,7 +223,7 @@ export default function UnsignedKeysView() {
           <div class="mb-2 font-mono text-[12px] uppercase tracking-[0.18em] text-v2-text-text-muted">API KEYS</div>
           <h2 class="text-[30px] leading-9 tracking-[-0.04em] text-v2-text-text-strong">API Key 与用量边界</h2>
           <p class="mt-3 text-[13px] leading-5 text-v2-text-text-muted">
-            unansigned code 会自动绑定每位用户唯一的内置密钥。额外密钥仅用于 Claude Code、Codex 等外部工具。
+            unassigned code 会自动绑定每位用户唯一的内置密钥。额外密钥仅用于 Claude Code、Codex 等外部工具。
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -270,7 +270,7 @@ export default function UnsignedKeysView() {
               <div class="mb-3 flex items-end justify-between gap-4">
                 <div>
                   <h3 id="internal-key-title" class="text-[18px] tracking-[-0.02em] text-v2-text-text-strong">
-                    unansigned code 内置密钥
+                    unassigned code 内置密钥
                   </h3>
                   <p class="mt-1 text-[12px] leading-5 text-v2-text-text-muted">
                     每个账户仅一个，自动选用；不可显示、删除、改名或停用。
@@ -407,7 +407,7 @@ function SignedOutState(props: {
           {props.status === "signed-out" ? "SIGN IN REQUIRED" : "ACCOUNT UNAVAILABLE"}
         </div>
         <h3 class="mt-2 text-[24px] tracking-[-0.03em] text-v2-text-text-strong">
-          {props.status === "signed-out" ? "先登录 unansigned 控制台" : "暂时无法读取账户"}
+          {props.status === "signed-out" ? "先登录 unassigned 控制台" : "暂时无法读取账户"}
         </h3>
         <p class="mt-3 text-[13px] leading-6 text-v2-text-text-muted">
           {props.message ||
@@ -655,7 +655,7 @@ function TokenEditor(props: {
             class={inputClass}
           />
           <Show when={props.internal}>
-            <span class="text-[11px] text-v2-text-text-faint">内置密钥名称由 unansigned code 管理。</span>
+            <span class="text-[11px] text-v2-text-text-faint">内置密钥名称由 unassigned code 管理。</span>
           </Show>
         </label>
         <Show when={!props.internal}>

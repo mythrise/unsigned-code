@@ -45,7 +45,7 @@ export const DialogSettings: Component<{ defaultValue?: string }> = (props) => {
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                  <Tabs.SectionTitle>unansigned</Tabs.SectionTitle>
+                  <Tabs.SectionTitle>unassigned</Tabs.SectionTitle>
                   <div class="flex flex-col gap-1.5 w-full">
                     <Tabs.Trigger value="models">
                       <Icon name="models" />

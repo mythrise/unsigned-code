@@ -114,7 +114,7 @@ export default function UnsignedSkinsView() {
           <div class="mb-2 font-mono text-[12px] uppercase tracking-[0.18em] text-v2-text-text-muted">SKIN STUDIO</div>
           <h2 class="text-[30px] leading-9 tracking-[-0.04em] text-v2-text-text-strong">让工作台换一张脸</h2>
           <p class="mt-3 text-[13px] leading-5 text-v2-text-text-muted">
-            预置银黑氛围、导入自己的纯背景，或用已连接的 unansigned <code>gpt-image-2</code>{" "}
+            预置银黑氛围、导入自己的纯背景，或用已连接的 unassigned <code>gpt-image-2</code>{" "}
             生成皮肤。代码面板会保留高对比 scrim。
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function UnsignedSkinsView() {
           <div class="mb-3 flex items-center justify-between">
             <div>
               <h3 class="text-[18px] text-v2-text-text-strong">已保存皮肤</h3>
-              <p class="mt-1 text-[12px] text-v2-text-text-muted">自定义图片只保存在本机 unansigned 桌面数据中。</p>
+              <p class="mt-1 text-[12px] text-v2-text-text-muted">自定义图片只保存在本机 unassigned 桌面数据中。</p>
             </div>
             <span class="font-mono text-[12px] text-v2-text-text-faint">{custom().length}</span>
           </div>

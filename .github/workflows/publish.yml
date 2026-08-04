@@ -1,5 +1,5 @@
-name: unansigned code desktop release
-run-name: "unansigned code v${{ inputs.version }}${{ inputs.prerelease && ' (prerelease)' || '' }}"
+name: unassigned code desktop release
+run-name: "unassigned code v${{ inputs.version }}${{ inputs.prerelease && ' (prerelease)' || '' }}"
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ on:
         type: boolean
 
 concurrency:
-  group: unansigned-code-desktop-release-${{ inputs.version }}
+  group: unassigned-code-desktop-release-${{ inputs.version }}
   cancel-in-progress: false
 
 permissions:
@@ -61,7 +61,7 @@ jobs:
           echo "prerelease=$INPUT_PRERELEASE" >> "$GITHUB_OUTPUT"
 
           {
-            echo "### unansigned code desktop release"
+            echo "### unassigned code desktop release"
             echo ""
             echo "- Tag: \`v$version\`"
             echo "- Prerelease: \`$INPUT_PRERELEASE\`"
@@ -394,7 +394,7 @@ jobs:
       - name: Upload packaged installers
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: unansigned-code-${{ matrix.id }}
+          name: unassigned-code-${{ matrix.id }}
           if-no-files-found: error
           retention-days: 14
           path: |
@@ -419,7 +419,7 @@ jobs:
       - name: Download packaged installers
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          pattern: unansigned-code-*
+          pattern: unassigned-code-*
           path: release-assets
           merge-multiple: true
 
@@ -457,7 +457,7 @@ jobs:
           fi
 
           {
-            echo "unansigned code desktop v$RELEASE_VERSION"
+            echo "unassigned code desktop v$RELEASE_VERSION"
             echo ""
             if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
               echo "This is a prerelease build intended for testing."
@@ -507,13 +507,13 @@ jobs:
             if [[ "$RELEASE_PRERELEASE" == "true" ]]; then
               gh release edit "$RELEASE_TAG" \
                 --repo "$GITHUB_REPOSITORY" \
-                --title "unansigned code v$RELEASE_VERSION" \
+                --title "unassigned code v$RELEASE_VERSION" \
                 --notes-file release-notes.md \
                 --prerelease
             else
               gh release edit "$RELEASE_TAG" \
                 --repo "$GITHUB_REPOSITORY" \
-                --title "unansigned code v$RELEASE_VERSION" \
+                --title "unassigned code v$RELEASE_VERSION" \
                 --notes-file release-notes.md \
                 --prerelease=false
             fi
@@ -522,7 +522,7 @@ jobs:
               "$RELEASE_TAG"
               --repo "$GITHUB_REPOSITORY"
               --target "$GITHUB_SHA"
-              --title "unansigned code v$RELEASE_VERSION"
+              --title "unassigned code v$RELEASE_VERSION"
               --notes-file release-notes.md
             )
             if [[ "$RELEASE_PRERELEASE" == "true" ]]; then

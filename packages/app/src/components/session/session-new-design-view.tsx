@@ -37,7 +37,7 @@ const WORDMARK_CELLS = WORDMARK.flatMap((glyph, glyphIndex) =>
  * the same modular geometry, quiet opacity and lower-edge fade instead of a
  * stretched system font, so the mark is identical on every desktop platform.
  */
-function UnansignedWordmark() {
+function UnassignedWordmark() {
   const mask = createUniqueId()
   const maskGradient = createUniqueId()
 
@@ -45,10 +45,10 @@ function UnansignedWordmark() {
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${WORDMARK_WIDTH} 129`}
-      class="unansigned-wordmark h-auto w-full overflow-visible"
+      class="unassigned-wordmark h-auto w-full overflow-visible"
       fill="none"
       role="img"
-      aria-label="unansigned"
+      aria-label="unassigned"
     >
       <g opacity="0.6">
         <g mask={`url(#${mask})`}>
@@ -123,7 +123,7 @@ export function NewSessionDesignView(props: { children: JSX.Element }) {
       <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
         <div class="w-full">
           <div class="relative mx-auto w-full max-w-[840px] text-v2-background-bg-inverse">
-            <UnansignedWordmark />
+            <UnassignedWordmark />
             <div class="pointer-events-none absolute left-full top-1/2 ml-5 hidden size-[92px] -translate-y-1/2 text-v2-background-bg-inverse opacity-20 min-[1180px]:block">
               <KleinBottleMark />
             </div>

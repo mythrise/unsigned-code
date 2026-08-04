@@ -2185,6 +2185,7 @@ export default function LegacyLayout(props: ParentProps) {
           { label: "文档", icon: "help", onSelect: () => open("docs") },
           { label: "Agent 集群", icon: "subagent", onSelect: () => open("agents") },
           { label: "API Key 管理", icon: "shield", onSelect: () => open("keys") },
+          { label: "API 配置切换", icon: "settings-gear", onSelect: () => open("api-switch") },
           { label: "皮肤", icon: "photo", onSelect: () => open("skins") },
         ]
       }}

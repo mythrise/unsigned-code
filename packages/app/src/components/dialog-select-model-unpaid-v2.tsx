@@ -118,7 +118,7 @@ export const DialogSelectModelUnpaidV2: Component<{ model?: ModelState }> = (pro
             <div class="flex w-full flex-col items-start rounded-lg border-[0.5px] border-v2-border-border-muted bg-v2-background-bg-layer-02 p-2.5 pt-2">
               <div class="flex flex-col gap-3 px-1 py-1">
                 <div>
-                  <div class="text-[13px] font-[530] leading-5 text-v2-text-text-base">登录 unansigned 账户</div>
+                  <div class="text-[13px] font-[530] leading-5 text-v2-text-text-base">登录 unassigned 账户</div>
                   <p class="mt-1 text-[12px] leading-5 text-v2-text-text-muted">
                     登录后桌面端会自动选用该账户唯一的内置密钥。
                   </p>

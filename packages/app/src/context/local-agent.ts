@@ -3,7 +3,7 @@ export function hasCustomAgent(items: Array<{ native?: boolean }>) {
 }
 
 /**
- * unansigned code keeps the primary-agent control discoverable even before a
+ * unassigned code keeps the primary-agent control discoverable even before a
  * user has created a custom cluster. The regular OpenCode behavior remains
  * controlled by the user's custom-agent setting (or an existing custom agent).
  */

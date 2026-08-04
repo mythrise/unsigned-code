@@ -1,7 +1,7 @@
-# unansigned code
+# unassigned code
 
-unansigned code 是 unansigned 中转站的原生 AI 编程桌面端。它以 OpenCode 的本地 coding runtime 为基础，内置
-unansigned Base URL、模型目录、账户登录、专属密钥、Agent 小队、皮肤、控制台和文档入口。
+unassigned code 是 unassigned 中转站的原生 AI 编程桌面端。它以 OpenCode 的本地 coding runtime 为基础，内置
+unassigned Base URL、模型目录、账户登录、专属密钥、Agent 小队、皮肤、控制台和文档入口。
 
 用户无需填写 Base URL、复制桌面端 API Key、配置 Provider，或通过 CC Switch 转换配置。
 
@@ -16,17 +16,17 @@ unansigned Base URL、模型目录、账户登录、专属密钥、Agent 小队�
 
 | 平台                | 安装包                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| macOS Apple Silicon | `unansigned-code-mac-arm64.dmg`                                                                                  |
-| macOS Intel         | `unansigned-code-mac-x64.dmg`                                                                                    |
-| Windows x64         | `unansigned-code-win-x64.exe`                                                                                    |
-| Linux x64           | `unansigned-code-linux-x86_64.AppImage`、`unansigned-code-linux-amd64.deb` 或 `unansigned-code-linux-x86_64.rpm` |
+| macOS Apple Silicon | `unassigned-code-mac-arm64.dmg`                                                                                  |
+| macOS Intel         | `unassigned-code-mac-x64.dmg`                                                                                    |
+| Windows x64         | `unassigned-code-win-x64.exe`                                                                                    |
+| Linux x64           | `unassigned-code-linux-x86_64.AppImage`、`unassigned-code-linux-amd64.deb` 或 `unassigned-code-linux-x86_64.rpm` |
 
 未签名测试版在 macOS 和 Windows 上可能出现系统安全提示；正式签名和 Apple 公证状态会在每个 Release 的说明中标注。
 
 ## 使用流程
 
-1. 启动 unansigned code。
-2. 在复用的 unansigned 中转站页面登录或注册。
+1. 启动 unassigned code。
+2. 在复用的 unassigned 中转站页面登录或注册。
 3. 桌面端自动创建或选择该账户唯一的受保护内置密钥，并同步到本地 runtime。
 4. 选择中转站已有模型，打开项目并开始对话。
 
@@ -35,7 +35,7 @@ unansigned Base URL、模型目录、账户登录、专属密钥、Agent 小队�
 
 ## 主要功能
 
-- unansigned 模型广场与内置模型选择，只展示中转站提供的模型。
+- unassigned 模型广场与内置模型选择，只展示中转站提供的模型。
 - 账户优先启动与自动内置密钥同步；内置密钥不可显示、导出或删除。
 - 外用 API Key 管理，支持全局与按项目的日、周、月额度。
 - 四个预设 Agent 小队：代码审查、方案设计、创新发散、代码完成。
@@ -82,6 +82,6 @@ renderer storage 或可导出的诊断日志。
 
 ## 上游与许可证
 
-本项目基于 [anomalyco/opencode](https://github.com/anomalyco/opencode) 修改，遵循 MIT License。unansigned code 不是
+本项目基于 [anomalyco/opencode](https://github.com/anomalyco/opencode) 修改，遵循 MIT License。unassigned code 不是
 OpenCode 官方发行版，也不由 OpenCode 团队维护。上游版权与许可证声明保留在 [LICENSE](LICENSE) 中，Agent 模版与
 皮肤设计参考的第三方项目声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

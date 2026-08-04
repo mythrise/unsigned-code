@@ -49,7 +49,7 @@ export const DialogSettings: Component<{
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                  <TabsV2.SectionTitle>unansigned</TabsV2.SectionTitle>
+                  <TabsV2.SectionTitle>unassigned</TabsV2.SectionTitle>
                   <div class="flex flex-col gap-1.5 w-full">
                     <TabsV2.Trigger value="models">
                       <Icon name="models" />

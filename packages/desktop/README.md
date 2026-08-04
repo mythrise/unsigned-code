@@ -1,6 +1,6 @@
-# unansigned code Desktop
+# unassigned code Desktop
 
-The unansigned model gateway's native AI coding desktop app, built with Electron and the OpenCode runtime.
+The unassigned model gateway's native AI coding desktop app, built with Electron and the OpenCode runtime.
 
 ## Development
 

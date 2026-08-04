@@ -3,7 +3,7 @@ const UNSIGNED_RETURN_PATH_KEY = "unsigned:return-path"
 type LocationLike = Pick<Location, "pathname" | "search" | "hash">
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
-export type UnsignedResourceSection = "models" | "console" | "docs" | "agents" | "keys" | "skins"
+export type UnsignedResourceSection = "models" | "console" | "docs" | "agents" | "keys" | "skins" | "api-switch"
 
 export function unsignedReturnPath(location: LocationLike): string | undefined {
   const path = `${location.pathname}${location.search}${location.hash}`
