@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-unansigned code retains the upstream OpenCode notice in [LICENSE](LICENSE). The following projects also influenced
+unassigned code retains the upstream OpenCode notice in [LICENSE](LICENSE). The following projects also influenced
 adapted prompt templates and skin-generation guidance in this distribution.
 
 ## agency-agents
@@ -38,7 +38,7 @@ SOFTWARE.
 Source: <https://github.com/Fei-Away/Codex-Dream-Skin>
 
 Used as a reference for adaptive wallpaper composition, safe areas, UI-free image prompts, and user-supplied skin
-workflows. unansigned code does not redistribute that project's portrait presets, screenshots, or third-party artwork.
+workflows. unassigned code does not redistribute that project's portrait presets, screenshots, or third-party artwork.
 
 ```text
 MIT License

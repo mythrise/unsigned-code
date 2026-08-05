@@ -21,8 +21,8 @@ body:
   - type: input
     id: unsigned-code-version
     attributes:
-      label: unansigned code version
-      description: What version of unansigned code are you using?
+      label: unassigned code version
+      description: What version of unassigned code are you using?
     validations:
       required: false
 

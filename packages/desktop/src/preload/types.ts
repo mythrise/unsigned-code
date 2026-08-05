@@ -36,6 +36,24 @@ export type UpdaterAPI = {
   install: () => Promise<void>
 }
 
+export type ApiSwitchTarget = "codex" | "claude"
+export type ApiSwitchModel = {
+  id: string
+  name?: string
+}
+export type ApiSwitchInput = {
+  baseURL: string
+  apiKey: string
+  models: ApiSwitchModel[]
+}
+export type ApiSwitchPreview = {
+  target: ApiSwitchTarget
+  path: string
+  exists: boolean
+  changed: boolean
+  content: string
+}
+
 export type LinuxDisplayBackend = "wayland" | "auto"
 export type TitlebarTheme = {
   mode: "light" | "dark"
@@ -103,6 +121,10 @@ export type ElectronAPI = {
   unsignedExternalKeyUpdate: (id: number, input: UnsignedTokenMutationInput) => Promise<UnsignedAccountState>
   unsignedExternalKeyDelete: (id: number) => Promise<UnsignedAccountState>
   unsignedExternalKeyReveal: (id: number) => Promise<string>
+  apiSwitchPreview: (target: ApiSwitchTarget, input: ApiSwitchInput) => Promise<ApiSwitchPreview>
+  apiSwitchApply: (target: ApiSwitchTarget, input: ApiSwitchInput) => Promise<ApiSwitchPreview>
+  apiSwitchRestore: (target: ApiSwitchTarget) => Promise<void>
+  openEgoBrowser: () => Promise<string>
   openPath: (path: string, app?: string) => Promise<void>
   revealPath: (path: string) => Promise<boolean>
   readClipboardImage: () => Promise<{ buffer: ArrayBuffer; width: number; height: number } | null>

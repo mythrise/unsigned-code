@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test"
 import { mockOpenCodeServer } from "../utils/mock-server"
 import { expectAppVisible } from "../utils/waits"
 
-const draftID = "draft_unansigned_wordmark"
-const directory = "C:/OpenCode/UnansignedWordmark"
+const draftID = "draft_unassigned_wordmark"
+const directory = "C:/OpenCode/UnassignedWordmark"
 const server = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
 
 test.use({
@@ -11,14 +11,14 @@ test.use({
   deviceScaleFactor: 1,
 })
 
-test("renders the unansigned wordmark in the exact workspace center", async ({ page }, testInfo) => {
+test("renders the unassigned wordmark in the exact workspace center", async ({ page }, testInfo) => {
   await mockOpenCodeServer(page, {
     directory,
     project: {
-      id: "proj_unansigned_wordmark",
+      id: "proj_unassigned_wordmark",
       worktree: directory,
       vcs: "git",
-      name: "unansigned-wordmark",
+      name: "unassigned-wordmark",
       time: { created: 1700000000000, updated: 1700000000000 },
       sandboxes: [],
     },
@@ -50,7 +50,7 @@ test("renders the unansigned wordmark in the exact workspace center", async ({ p
   await expectAppVisible(page.locator('[data-component="prompt-input"]'))
 
   const design = page.locator('[data-component="session-new-design"]')
-  const wordmark = design.locator('svg[aria-label="unansigned"]')
+  const wordmark = design.locator('svg[aria-label="unassigned"]')
   await expect(wordmark).toBeVisible()
   await expect(design.locator('svg[aria-label="unsigned code"]')).toHaveCount(0)
 
@@ -63,5 +63,5 @@ test("renders the unansigned wordmark in the exact workspace center", async ({ p
 
   const bottle = wordmark.locator("xpath=..").locator('svg[aria-hidden="true"]')
   await expect(bottle).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath("unansigned-wordmark.png") })
+  await page.screenshot({ path: testInfo.outputPath("unassigned-wordmark.png") })
 })

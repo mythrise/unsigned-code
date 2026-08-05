@@ -214,6 +214,20 @@ const createPlatform = (windowState: DesktopWindowState): Platform => {
     openUnsignedPage(page) {
       return window.api.openUnsignedPage(page)
     },
+    apiSwitch: {
+      preview(target, input) {
+        return window.api.apiSwitchPreview(target, input)
+      },
+      apply(target, input) {
+        return window.api.apiSwitchApply(target, input)
+      },
+      restore(target) {
+        return window.api.apiSwitchRestore(target)
+      },
+    },
+    openEgoBrowser() {
+      return window.api.openEgoBrowser()
+    },
     unsignedAccountState() {
       return window.api.unsignedAccountState()
     },

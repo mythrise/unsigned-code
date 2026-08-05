@@ -176,7 +176,7 @@ export function createMainWindow(id: string = randomUUID()) {
     height: state.height,
     show: false,
     autoHideMenuBar: true,
-    title: "unansigned code",
+    title: "unassigned code",
     icon: iconPath(),
     backgroundColor: backgroundColor ?? defaultBackgroundColor(),
     ...nativeWindowFrameOptions(process.platform, mode),
@@ -366,7 +366,7 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
 
     if (!isMainFrame || errorCode === -3) return
     void show(
-      "unansigned code failed to load",
+      "unassigned code failed to load",
       [`Window: ${name}`, `URL: ${safeValidatedURL}`, `Error: ${errorCode} ${safeTextForLog(errorDescription)}`].join(
         "\n",
       ),
@@ -384,7 +384,7 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
     sampler.stopAndFlush()
     writeLog("window", "renderer process gone", { window: name, currentURL: safeWindowURL(win), details }, "error")
     void show(
-      "unansigned code window terminated unexpectedly",
+      "unassigned code window terminated unexpectedly",
       [`Window: ${name}`, `Reason: ${details.reason}`, `Code: ${details.exitCode ?? "<unknown>"}`].join("\n"),
       false,
     )
@@ -392,7 +392,7 @@ function wireWindowRecovery(win: BrowserWindow, name: string) {
   win.on("unresponsive", () => {
     writeLog("window", "renderer unresponsive", { window: name, currentURL: safeWindowURL(win) }, "error")
     sampler.start()
-    void show("unansigned code is not responding", "You can relaunch the app, open the logs, or keep waiting.", true)
+    void show("unassigned code is not responding", "You can relaunch the app, open the logs, or keep waiting.", true)
   })
   win.on("responsive", () => {
     writeLog("window", "renderer responsive", { window: name, currentURL: safeWindowURL(win) }, "error")

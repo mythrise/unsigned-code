@@ -6,7 +6,7 @@ import type { IpcMainEvent, IpcMainInvokeEvent } from "electron"
 import type { DesktopMenuAction } from "@opencode-ai/app/desktop-menu"
 
 import type { FatalRendererError, ServerReadyData, TitlebarTheme } from "../preload/types"
-import { authorizeOpenLink, resolveRendererDevUrl } from "./navigation-policy"
+import { authorizeOpenLink, isTrustedRendererUrl, resolveRendererDevUrl } from "./navigation-policy"
 import { runDesktopMenuAction } from "./desktop-menu-actions"
 import { setForceFocus } from "./debug"
 import { assertAttachmentBudget, createPickedFileAuthorizations } from "./attachment-picker"
@@ -17,6 +17,8 @@ import { createUpdaterSubscriptions } from "./updater-subscriptions"
 import { openUnsignedWindow } from "./unsigned-window"
 import { isUnsignedPage } from "./unsigned-window-policy"
 import type { UnsignedAccountState, UnsignedTokenMutationInput } from "../shared/unsigned-account"
+import { ApiSwitchService, type ApiSwitchInput, type ApiSwitchTarget } from "./api-switch/service"
+import { UNSIGNED_BASE_URL } from "./unsigned-provider"
 
 const pickerFilters = (ext?: string[]) => {
   if (!ext || ext.length === 0) return undefined
@@ -55,6 +57,7 @@ type Deps = {
     delete: (id: number) => Promise<UnsignedAccountState>
     reveal: (id: number) => Promise<string>
   }
+  apiSwitch: ApiSwitchService
 }
 
 export function registerIpcHandlers(deps: Deps) {
@@ -233,6 +236,19 @@ export function registerIpcHandlers(deps: Deps) {
     assertTokenID(id)
     return deps.unsignedAccount.reveal(id)
   })
+  ipcMain.handle("api-switch-preview", (event: IpcMainInvokeEvent, target: ApiSwitchTarget, input: ApiSwitchInput) =>
+    deps.apiSwitch.preview(assertApiSwitchTarget(assertMainFrameSender(event), target), assertApiSwitchInput(input)),
+  )
+  ipcMain.handle("api-switch-apply", (event: IpcMainInvokeEvent, target: ApiSwitchTarget, input: ApiSwitchInput) =>
+    deps.apiSwitch.apply(assertApiSwitchTarget(assertMainFrameSender(event), target), assertApiSwitchInput(input)),
+  )
+  ipcMain.handle("api-switch-restore", (event: IpcMainInvokeEvent, target: ApiSwitchTarget) =>
+    deps.apiSwitch.restore(assertApiSwitchTarget(assertMainFrameSender(event), target)),
+  )
+  ipcMain.handle("open-ego-browser", (event: IpcMainInvokeEvent) => {
+    assertMainFrameSender(event)
+    return openEgoBrowser()
+  })
 
   ipcMain.handle("open-path", async (_event: IpcMainInvokeEvent, path: string, app?: string) => {
     if (!app) return shell.openPath(path)
@@ -318,8 +334,50 @@ export function registerIpcHandlers(deps: Deps) {
   })
 }
 
+async function openEgoBrowser() {
+  const result = process.platform === "darwin" ? await shell.openPath("/Applications/ego lite.app") : await shell.openExternal("https://github.com/citrolabs/ego-lite")
+  if (result) throw new Error(result)
+  return process.platform === "darwin" ? "Ego Lite 已启动" : "已打开 Ego Lite 项目页"
+}
+
 function assertTokenID(id: number) {
   if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid API Key ID")
+}
+
+function assertMainFrameSender(event: IpcMainInvokeEvent): true {
+  const frame = event.senderFrame
+  const win = BrowserWindow.fromWebContents(event.sender)
+  const isMainFrame = Boolean(frame && frame.frameTreeNodeId === event.sender.mainFrame.frameTreeNodeId)
+  if (!win || !getWindowID(win) || !frame || !isMainFrame || !isTrustedRendererUrl(frame.url, resolveRendererDevUrl(app.isPackaged))) {
+    throw new Error("拒绝来自非受信渲染层的 API 配置请求")
+  }
+  return true
+}
+
+function assertApiSwitchTarget(_trusted: true, value: unknown): ApiSwitchTarget {
+  if (value === "codex" || value === "claude") return value
+  throw new Error("不支持的 API 配置目标")
+}
+
+function assertApiSwitchInput(value: unknown): ApiSwitchInput {
+  if (!value || typeof value !== "object") throw new Error("无效的 API 配置")
+  const input = value as Partial<ApiSwitchInput>
+  if (typeof input.baseURL !== "string" || typeof input.apiKey !== "string" || !Array.isArray(input.models)) {
+    throw new Error("API 配置缺少地址、密钥或模型")
+  }
+  if (input.baseURL !== UNSIGNED_BASE_URL) throw new Error("API 配置地址必须是 unassigned 中转站")
+  if (input.apiKey.trim().length < 1 || input.apiKey.length > 512) throw new Error("API Key 长度无效")
+  if (input.baseURL.length > 512) throw new Error("API 地址过长")
+  if (input.models.length === 0 || input.models.length > 500) throw new Error("模型数量超出范围")
+  return {
+    baseURL: input.baseURL,
+    apiKey: input.apiKey,
+    models: input.models.map((model) => {
+      if (!model || typeof model !== "object" || typeof model.id !== "string") throw new Error("无效的模型")
+      if (model.id.length > 160 || (typeof model.name === "string" && model.name.length > 200)) throw new Error("模型字段过长")
+      return { id: model.id, name: typeof model.name === "string" ? model.name : undefined }
+    }),
+  }
 }
 
 export function sendMenuCommand(win: BrowserWindow, id: string) {

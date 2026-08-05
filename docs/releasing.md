@@ -1,4 +1,4 @@
-# unansigned code desktop release
+# unassigned code desktop release
 
 The desktop release workflow is [`.github/workflows/publish.yml`](../.github/workflows/publish.yml). Run it manually
 from GitHub Actions with a semantic version such as `0.1.0-beta.1` and choose whether the release is a prerelease.

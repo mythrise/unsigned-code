@@ -12,6 +12,7 @@ import { useSDK } from "@/context/sdk"
 import { useSettings } from "@/context/settings"
 import { useSync } from "@/context/sync"
 import { useTerminal } from "@/context/terminal"
+import { usePlatform } from "@/context/platform"
 import { showToast } from "@/utils/toast"
 import { findLast } from "@opencode-ai/core/util/array"
 import { createSessionTabs } from "@/pages/session/helpers"
@@ -47,6 +48,7 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
   const settings = useSettings()
   const sync = useSync()
   const terminal = useTerminal()
+  const platform = usePlatform()
   const layout = useLayout()
   const navigate = useNavigate()
   const { params, sessionKey, tabs, view } = useSessionLayout()
@@ -267,6 +269,17 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
     if (terminal.all().length > 0) terminal.new({ focus: true })
     if (terminal.all().length === 0) terminal.requestFocus()
     view().terminal.open()
+  }
+
+  const openEgoBrowser = () => {
+    if (!platform.openEgoBrowser) {
+      showToast({ title: "Ego Lite 仅支持桌面端", variant: "error" })
+      return
+    }
+    void platform.openEgoBrowser().then(
+      (message) => showToast({ title: message, variant: "success" }),
+      (error) => showToast({ title: "Ego Lite 启动失败", description: error instanceof Error ? error.message : String(error), variant: "error" }),
+    )
   }
 
   const closeTerminal = () => {
@@ -508,6 +521,14 @@ export const useSessionCommands = (actions: SessionCommandContext) => {
         terminal.requestFocus(terminal.active())
         view().terminal.open()
       },
+    }),
+    viewCommand({
+      id: "ego-browser.open",
+      title: "打开 Ego Lite 浏览器",
+      description: "启动 Ego Lite 的 /ego-browser 自动化环境",
+      slash: "ego-browser",
+      disabled: !platform.openEgoBrowser,
+      onSelect: openEgoBrowser,
     }),
     viewCommand({
       id: "review.toggle",

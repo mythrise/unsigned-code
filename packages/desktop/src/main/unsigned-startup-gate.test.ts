@@ -8,7 +8,7 @@ const ready = (): UnsignedAccountState => ({
   user: { id: 1, username: "alice" },
   internalToken: {
     id: 2,
-    name: "unansigned code 内置密钥",
+    name: "unassigned code 内置密钥",
     keyMask: "sk-in•••",
     enabled: true,
     internal: true,

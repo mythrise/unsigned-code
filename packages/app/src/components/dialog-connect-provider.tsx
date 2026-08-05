@@ -845,7 +845,7 @@ function ProviderConnection(props: {
         <div class="flex flex-col gap-5 px-3 text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted">
           <div>
             {provider().id === "unsigned"
-              ? "输入 unansigned API Key 以连接中转站账户，并在 unansigned code 中使用模型。"
+              ? "输入 unassigned API Key 以连接中转站账户，并在 unassigned code 中使用模型。"
               : language.t("provider.connect.apiKey.description", { provider: provider().name })}
           </div>
           <form onSubmit={handleSubmit} class="flex flex-col items-start gap-5 self-stretch">
@@ -882,7 +882,7 @@ function ProviderConnection(props: {
       <div class="flex flex-col gap-6">
         <div class="text-14-regular text-text-base">
           {provider().id === "unsigned"
-            ? "输入 unansigned API Key 以连接中转站账户，并在 unansigned code 中使用模型。"
+            ? "输入 unassigned API Key 以连接中转站账户，并在 unassigned code 中使用模型。"
             : language.t("provider.connect.apiKey.description", { provider: provider().name })}
         </div>
         <form onSubmit={handleSubmit} class="flex flex-col items-start gap-4">

@@ -253,14 +253,14 @@ export function validateUnsignedClusterDraft(draft: UnsignedClusterDraft): strin
   if (!draft.name.trim()) return "请输入集群名称。"
   if (draft.members.length === 0) return "集群至少需要一名成员。"
   if (draft.manager.enabled && !draft.manager.model.startsWith("unsigned/")) {
-    return "请为协调 Agent 选择 unansigned 模型。"
+    return "请为协调 Agent 选择 unassigned 模型。"
   }
 
   const names = new Set<string>()
   for (const [index, member] of draft.members.entries()) {
     if (!member.name.trim()) return `请输入成员 ${index + 1} 的名称。`
     if (!member.role.trim()) return `请输入成员 ${index + 1} 的角色与职责。`
-    if (!member.model.startsWith("unsigned/")) return `请为成员 ${index + 1} 选择 unansigned 模型。`
+    if (!member.model.startsWith("unsigned/")) return `请为成员 ${index + 1} 选择 unassigned 模型。`
     const name = member.name.trim().toLocaleLowerCase()
     if (names.has(name)) return `成员名称“${member.name.trim()}”重复，请使用不同名称。`
     names.add(name)

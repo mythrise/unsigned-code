@@ -4,7 +4,7 @@ export const UNSIGNED_LOGIN_PATH = "/sign-in"
 export const UNSIGNED_LOGIN_URL = new URL(UNSIGNED_LOGIN_PATH, UNSIGNED_ORIGIN).href
 
 const unsignedLoginRemoteBrand = "unsigned 中转站"
-export const UNSIGNED_LOGIN_DISPLAY_BRAND = "unansigned 中转站"
+export const UNSIGNED_LOGIN_DISPLAY_BRAND = "unassigned 中转站"
 
 export function unsignedLoginBrandScript() {
   return `(${installUnsignedLoginBrand.toString()})(${JSON.stringify(UNSIGNED_ORIGIN)},${JSON.stringify(unsignedLoginRemoteBrand)},${JSON.stringify(UNSIGNED_LOGIN_DISPLAY_BRAND)})`
@@ -13,7 +13,7 @@ export function unsignedLoginBrandScript() {
 function installUnsignedLoginBrand(expectedOrigin: string, remoteBrand: string, displayBrand: string) {
   if (location.origin !== expectedOrigin) return false
 
-  const state = globalThis as typeof globalThis & { __unansignedLoginBrandObserver?: MutationObserver }
+  const state = globalThis as typeof globalThis & { __unassignedLoginBrandObserver?: MutationObserver }
   const blocked = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "TEXTAREA", "OPTION"])
   const replace = (value: string) => value.split(remoteBrand).join(displayBrand)
   const replaceText = (root: Node) => {
@@ -45,9 +45,9 @@ function installUnsignedLoginBrand(expectedOrigin: string, remoteBrand: string, 
   const root = document.documentElement
   if (!root) return false
   apply(root)
-  if (state.__unansignedLoginBrandObserver) return true
+  if (state.__unassignedLoginBrandObserver) return true
 
-  state.__unansignedLoginBrandObserver = new MutationObserver((records) => {
+  state.__unassignedLoginBrandObserver = new MutationObserver((records) => {
     records.forEach((record) => {
       if (record.type === "characterData") replaceText(record.target)
       record.addedNodes.forEach(replaceText)
@@ -56,7 +56,7 @@ function installUnsignedLoginBrand(expectedOrigin: string, remoteBrand: string, 
     const next = replace(title)
     if (next !== title) document.title = next
   })
-  state.__unansignedLoginBrandObserver.observe(root, { childList: true, subtree: true, characterData: true })
+  state.__unassignedLoginBrandObserver.observe(root, { childList: true, subtree: true, characterData: true })
   return true
 }
 
@@ -102,7 +102,7 @@ export function unsignedLoginFallbackHTML(input: { message: string; proxyPort: n
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action unsigned-login:" />
-    <title>unansigned code · 连接中转站</title>
+    <title>unassigned code · 连接中转站</title>
     <style>
       :root { color-scheme: dark; font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       * { box-sizing: border-box; }
@@ -126,7 +126,7 @@ export function unsignedLoginFallbackHTML(input: { message: string; proxyPort: n
   </head>
   <body>
     <main>
-      <div class="eyebrow">unansigned code</div>
+      <div class="eyebrow">unassigned code</div>
       <h1>暂时无法打开登录页面</h1>
       <p>请检查网络连接。如果当前网络无法直连中转站，可填写本机梯子的 HTTP/HTTPS 转发端口。保存后应用会自动重启，并将该端口用于登录和模型请求。</p>
       <div class="error">${message}</div>

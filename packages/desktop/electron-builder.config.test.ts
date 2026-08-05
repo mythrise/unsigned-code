@@ -11,7 +11,7 @@ test("declares a Linux package maintainer email", async () => {
   const packageJson = await Bun.file(new URL("./package.json", import.meta.url)).json()
 
   expect(packageJson.author).toEqual({
-    name: "unansigned",
+    name: "unassigned",
     email: "179952726+mythrise@users.noreply.github.com",
   })
 })
@@ -51,7 +51,7 @@ for (const channel of channels) {
   })
 }
 
-test("uses the unansigned product identity for production", async () => {
+test("uses the unassigned product identity for production", async () => {
   const previous = process.env.OPENCODE_CHANNEL
   process.env.OPENCODE_CHANNEL = "prod"
 
@@ -61,9 +61,9 @@ test("uses the unansigned product identity for production", async () => {
   if (previous === undefined) delete process.env.OPENCODE_CHANNEL
   else process.env.OPENCODE_CHANNEL = previous
 
-  expect(config.productName).toBe("unansigned code")
-  expect(config.artifactName).toBe("unansigned-code-${os}-${arch}.${ext}")
-  expect(config.protocols).toEqual({ name: "unansigned code", schemes: ["unsigned"] })
+  expect(config.productName).toBe("unassigned code")
+  expect(config.artifactName).toBe("unassigned-code-${os}-${arch}.${ext}")
+  expect(config.protocols).toEqual({ name: "unassigned code", schemes: ["unsigned"] })
   expect(config.extraResources).toEqual([{ from: "resources/icons", to: "icons" }])
   expect(config.publish).toEqual({
     provider: "github",

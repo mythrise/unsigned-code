@@ -60,7 +60,7 @@ function createUnsignedLoginWindow() {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: "登录 unansigned code",
+    title: "登录 unassigned code",
     backgroundColor: "#060607",
     webPreferences: {
       partition: "persist:unsigned-account",
@@ -179,8 +179,8 @@ function handleOfflineAction(win: BrowserWindow, action: ReturnType<typeof parse
     showOffline(
       win,
       action.type === "save-proxy"
-        ? "代理端口已保存，正在重启 unansigned code…"
-        : "代理已清除，正在重启 unansigned code…",
+        ? "代理端口已保存，正在重启 unassigned code…"
+        : "代理已清除，正在重启 unassigned code…",
     )
     options.relaunch()
   } catch (error) {
@@ -220,7 +220,7 @@ function isUnsignedRemoteURL(value: string) {
 
 function connectionErrorMessage(detail?: string) {
   const suffix = detail ? `（${detail}）` : ""
-  return `无法连接 unansigned 中转站。请检查网络，或设置本机梯子的 HTTP 转发端口后重试。${suffix}`
+  return `无法连接 unassigned 中转站。请检查网络，或设置本机梯子的 HTTP 转发端口后重试。${suffix}`
 }
 
 function openExternal(url: string) {

@@ -77,6 +77,17 @@ export type UnsignedTokenMutationInput = {
   projects: UnsignedProjectQuota[]
 }
 
+export type ApiSwitchTarget = "codex" | "claude"
+export type ApiSwitchModel = { id: string; name?: string }
+export type ApiSwitchInput = { baseURL: string; apiKey: string; models: ApiSwitchModel[] }
+export type ApiSwitchPreview = {
+  target: ApiSwitchTarget
+  path: string
+  exists: boolean
+  changed: boolean
+  content: string
+}
+
 type PlatformBase = {
   /** App version */
   version?: string
@@ -86,6 +97,16 @@ type PlatformBase = {
 
   /** Open an unsigned account surface in an isolated desktop window. */
   openUnsignedPage?(page: "console" | "models" | "docs" | "keys"): Promise<void>
+
+  /** Configure supported local CLI clients without exposing secrets to the renderer. */
+  apiSwitch?: {
+    preview(target: ApiSwitchTarget, input: ApiSwitchInput): Promise<ApiSwitchPreview>
+    apply(target: ApiSwitchTarget, input: ApiSwitchInput): Promise<ApiSwitchPreview>
+    restore(target: ApiSwitchTarget): Promise<void>
+  }
+
+  /** Launch the installed Ego Lite browser automation app when available. */
+  openEgoBrowser?(): Promise<string>
 
   /** Read and refresh the signed-in unsigned account and its managed API keys. */
   unsignedAccountState?(): Promise<UnsignedAccountState>

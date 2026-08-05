@@ -100,7 +100,7 @@ export const SettingsGeneral: Component = () => {
     void proxyPort
       .save()
       .then(() => {
-        showToast({ title: "梯子转发端口已保存", description: "重启 unansigned code 后生效。" })
+        showToast({ title: "梯子转发端口已保存", description: "重启 unassigned code 后生效。" })
       })
       .catch((error) => {
         showToast({
@@ -315,7 +315,7 @@ export const SettingsGeneral: Component = () => {
       <SettingsList>
         <SettingsRow
           title={language.t("settings.general.row.language.title")}
-          description="更改 unansigned code 的显示语言"
+          description="更改 unassigned code 的显示语言"
         >
           <Select
             data-action="settings-language"
