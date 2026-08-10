@@ -22,7 +22,7 @@ import UnsignedKeysView from "./unsigned-keys"
 import ApiSwitchView from "./unsigned-api-switch"
 import { consumeUnsignedReturnPath } from "@/utils/unsigned-navigation"
 
-const UNSIGNED_SITE = "https://newapi.54-249-214-114.sslip.io"
+const UNSIGNED_SITE = "https://newapi.8-211-177-19.sslip.io"
 const sections = [
   { id: "models", label: "模型广场" },
   { id: "console", label: "控制台" },

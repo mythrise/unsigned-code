@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the Unsigned relay service stack
+Requires=docker.service
+After=docker.service unsigned-relay.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/unsigned-relay/scripts/backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

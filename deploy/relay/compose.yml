@@ -1,0 +1,218 @@
+name: unsigned-relay
+
+services:
+  caddy:
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    container_name: unsigned-caddy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      NEWAPI_DOMAIN: ${NEWAPI_DOMAIN}
+      SUB2API_DOMAIN: ${SUB2API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - ./runtime/caddy-data:/data:Z
+      - ./runtime/caddy-config:/config:Z
+    depends_on:
+      new-api:
+        condition: service_healthy
+      sub2api:
+        condition: service_healthy
+    networks:
+      - relay
+    mem_limit: 96m
+    pids_limit: 100
+
+  new-api:
+    image: calciumion/new-api:v1.0.0-rc.24@sha256:be4b1f3fb48687cab0e0ff921a1e4c69ae3738c0907ce05646ddc6da02cb35a5
+    container_name: unsigned-new-api
+    restart: unless-stopped
+    command: --log-dir /app/logs
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: 3000
+      SQLITE_PATH: /data/new-api.db?_busy_timeout=30000
+      SESSION_SECRET: ${NEWAPI_SESSION_SECRET}
+      CRYPTO_SECRET: ${NEWAPI_CRYPTO_SECRET}
+      SESSION_COOKIE_SECURE: "true"
+      SESSION_COOKIE_TRUSTED_URL: https://${NEWAPI_DOMAIN}
+      TRUSTED_PROXIES: 172.29.0.0/24
+      REDIS_CONN_STRING: redis://:${REDIS_PASSWORD}@redis:6379/1
+      MEMORY_CACHE_ENABLED: "false"
+      ERROR_LOG_ENABLED: "true"
+      MAX_REQUEST_BODY_MB: 32
+      RELAY_IDLE_CONN_TIMEOUT: 90
+      STREAMING_TIMEOUT: 300
+      SYNC_FREQUENCY: 60
+      TZ: Asia/Shanghai
+    volumes:
+      - ./runtime/new-api-data:/data:Z
+      - ./runtime/new-api-logs:/app/logs:Z
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - relay
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/api/status | grep -q '\"success\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    mem_limit: 288m
+    pids_limit: 200
+
+  sub2api:
+    image: weishaw/sub2api:0.1.173@sha256:7a924a8ecd5ad103d7b2730a3e5f94db5d4f09bb8273f0298ac3e13380bdb3a1
+    container_name: unsigned-sub2api
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      AUTO_SETUP: "true"
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8080
+      SERVER_MODE: release
+      SERVER_H2C_ENABLED: "true"
+      SERVER_H2C_MAX_CONCURRENT_STREAMS: 32
+      SERVER_MAX_REQUEST_BODY_SIZE: 33554432
+      GATEWAY_MAX_BODY_SIZE: 33554432
+      RUN_MODE: standard
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: sub2api
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASE_DBNAME: sub2api
+      DATABASE_SSLMODE: disable
+      DATABASE_MAX_OPEN_CONNS: 20
+      DATABASE_MAX_IDLE_CONNS: 5
+      DATABASE_CONN_MAX_LIFETIME_MINUTES: 30
+      DATABASE_CONN_MAX_IDLE_TIME_MINUTES: 5
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DB: 0
+      REDIS_POOL_SIZE: 32
+      REDIS_MIN_IDLE_CONNS: 2
+      ADMIN_EMAIL: ${SUB2API_ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${SUB2API_ADMIN_PASSWORD}
+      JWT_SECRET: ${SUB2API_JWT_SECRET}
+      JWT_EXPIRE_HOUR: 24
+      TOTP_ENCRYPTION_KEY: ${SUB2API_TOTP_KEY}
+      SECURITY_URL_ALLOWLIST_ENABLED: "false"
+      SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP: "false"
+      SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS: "false"
+      LOG_LEVEL: info
+      LOG_FORMAT: json
+      LOG_OUTPUT_TO_STDOUT: "true"
+      LOG_OUTPUT_TO_FILE: "true"
+      LOG_ROTATION_MAX_SIZE_MB: 20
+      LOG_ROTATION_MAX_BACKUPS: 3
+      LOG_ROTATION_MAX_AGE_DAYS: 7
+      TZ: Asia/Shanghai
+    volumes:
+      - ./runtime/sub2api-data:/app/data:Z
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - relay
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    mem_limit: 384m
+    pids_limit: 250
+
+  postgres:
+    image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+    container_name: unsigned-postgres
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - max_connections=40
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - work_mem=2MB
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: sub2api
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sub2api
+      PGDATA: /var/lib/postgresql/data
+      TZ: Asia/Shanghai
+    volumes:
+      - ./runtime/postgres-data:/var/lib/postgresql/data:Z
+    networks:
+      - relay
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sub2api -d sub2api"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    mem_limit: 256m
+    pids_limit: 100
+
+  redis:
+    image: redis:8-alpine@sha256:978f0e01593e65eed801f2402944efcd936d43b5027e4908a7897baf88ed6241
+    container_name: unsigned-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --save
+      - "60"
+      - "1"
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --maxmemory
+      - 96mb
+      - --maxmemory-policy
+      - noeviction
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./runtime/redis-data:/data:Z
+    networks:
+      - relay
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    mem_limit: 128m
+    pids_limit: 100
+
+networks:
+  relay:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

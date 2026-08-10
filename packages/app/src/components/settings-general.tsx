@@ -537,7 +537,7 @@ export const SettingsGeneral: Component = () => {
             description={
               <>
                 {language.t("settings.general.row.theme.description")}{" "}
-                <Link href="https://newapi.54-249-214-114.sslip.io/docs">{language.t("common.learnMore")}</Link>
+                <Link href="https://newapi.8-211-177-19.sslip.io/docs">{language.t("common.learnMore")}</Link>
               </>
             }
           >

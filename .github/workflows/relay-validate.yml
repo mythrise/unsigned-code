@@ -1,0 +1,26 @@
+name: relay-validate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/relay/**
+      - .github/workflows/relay-validate.yml
+  pull_request:
+    paths:
+      - deploy/relay/**
+      - .github/workflows/relay-validate.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts
+        run: bash -n deploy/relay/scripts/*.sh
+      - name: Validate Compose model
+        working-directory: deploy/relay
+        run: docker compose --env-file .env.example -f compose.yml config --quiet

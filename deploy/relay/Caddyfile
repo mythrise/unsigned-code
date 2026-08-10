@@ -1,0 +1,30 @@
+{
+  email {$ACME_EMAIL:admin@example.invalid}
+  servers {
+    protocols h1 h2 h3
+  }
+}
+
+{$NEWAPI_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy new-api:3000 {
+    flush_interval -1
+    transport http {
+      dial_timeout 10s
+      response_header_timeout 300s
+      keepalive 2m
+    }
+  }
+}
+
+{$SUB2API_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy sub2api:8080 {
+    flush_interval -1
+    transport http {
+      dial_timeout 10s
+      response_header_timeout 300s
+      keepalive 2m
+    }
+  }
+}

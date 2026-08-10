@@ -53,7 +53,7 @@
 ### Changed
 
 - Rebranded the desktop shell, icons, protocol, package metadata, wordmark, and new-session experience as unassigned code.
-- Fixed the model provider to `https://newapi.54-249-214-114.sslip.io/v1` and removed user-facing provider/server setup.
+- Fixed the model provider to `https://newapi.8-211-177-19.sslip.io/v1` and removed user-facing provider/server setup.
 - Moved unassigned resources into the left navigation and preserved the exact workspace route when returning.
 - Replaced the legacy workflow fleet with unassigned-owned CI and release workflows.
 

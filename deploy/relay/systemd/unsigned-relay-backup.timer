@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Unsigned relay backup
+
+[Timer]
+OnCalendar=*-*-* 03:20:00 Asia/Shanghai
+RandomizedDelaySec=20m
+Persistent=true
+Unit=unsigned-relay-backup.service
+
+[Install]
+WantedBy=timers.target

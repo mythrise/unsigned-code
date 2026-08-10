@@ -200,8 +200,8 @@ export const DESKTOP_MENU: DesktopMenu[] = [
     id: "help",
     label: "Help",
     items: [
-      { type: "item", label: "unassigned 文档", href: "https://newapi.54-249-214-114.sslip.io/docs" },
-      { type: "item", label: "unassigned 控制台", href: "https://newapi.54-249-214-114.sslip.io/dashboard" },
+      { type: "item", label: "unassigned 文档", href: "https://newapi.8-211-177-19.sslip.io/docs" },
+      { type: "item", label: "unassigned 控制台", href: "https://newapi.8-211-177-19.sslip.io/dashboard" },
       { type: "item", label: "Export Logs...", command: "logs.export" },
     ],
   },

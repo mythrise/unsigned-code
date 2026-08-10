@@ -1,8 +1,8 @@
 export const UNSIGNED_PROVIDER_ID = "unsigned"
 export const UNSIGNED_PROVIDER_NAME = "unassigned 中转站"
 export const UNSIGNED_PROVIDER_NPM = "@ai-sdk/openai-compatible"
-export const UNSIGNED_BASE_URL = "https://newapi.54-249-214-114.sslip.io/v1"
-export const UNSIGNED_PRICING_URL = "https://newapi.54-249-214-114.sslip.io/api/pricing"
+export const UNSIGNED_BASE_URL = "https://newapi.8-211-177-19.sslip.io/v1"
+export const UNSIGNED_PRICING_URL = "https://newapi.8-211-177-19.sslip.io/api/pricing"
 
 export const UNSIGNED_FALLBACK_MODEL_IDS = [
   "codex-auto-review",

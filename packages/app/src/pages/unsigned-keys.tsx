@@ -20,7 +20,7 @@ import {
   type UnsignedTokenDraft,
 } from "./unsigned-keys-model"
 
-const UNSIGNED_SITE = "https://newapi.54-249-214-114.sslip.io"
+const UNSIGNED_SITE = "https://newapi.8-211-177-19.sslip.io"
 const emptyAccount = (message?: string): UnsignedAccountState => ({
   status: "unavailable",
   externalTokens: [],

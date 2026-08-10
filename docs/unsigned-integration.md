@@ -29,7 +29,7 @@ proxy port in settings.
 ```text
 Electron main
   ├─ local OpenCode sidecar
-  │    └─ unsigned provider -> https://newapi.54-249-214-114.sslip.io/v1
+  │    └─ unsigned provider -> https://newapi.8-211-177-19.sslip.io/v1
   ├─ unassigned public API adapter
   │    └─ pricing/model catalog -> /api/pricing
   ├─ isolated unassigned login and account windows
@@ -48,7 +48,7 @@ The remote model API is a provider endpoint, not an OpenCode server endpoint. Th
 - Provider ID: `unsigned`
 - Display name: `unassigned 中转站`
 - API adapter: `@ai-sdk/openai-compatible`
-- Base URL: `https://newapi.54-249-214-114.sslip.io/v1`
+- Base URL: `https://newapi.8-211-177-19.sslip.io/v1`
 - Server pricing is the preferred model source.
 - A bundled model fallback keeps first launch usable during a catalog outage.
 - Desktop provider configuration is locked to `unsigned`; unrelated project Agent settings remain available.
