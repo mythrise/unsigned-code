@@ -59,7 +59,7 @@ mv -- "$env_file" "$ROOT_DIR/.env"
 chmod 0600 "$ROOT_DIR/.env"
 
 install -m 0640 "$stage_dir/new-api.db" "$ROOT_DIR/runtime/new-api-data/new-api.db"
-sqlite3 "$ROOT_DIR/runtime/new-api-data/new-api.db" "PRAGMA busy_timeout=30000; INSERT INTO options(key,value) VALUES('ServerAddress','https://$NEWAPI_DOMAIN') ON CONFLICT(key) DO UPDATE SET value=excluded.value;"
+sqlite3 "$ROOT_DIR/runtime/new-api-data/new-api.db" "PRAGMA busy_timeout=30000; INSERT INTO options(key,value) VALUES('ServerAddress','https://$NEWAPI_DOMAIN'),('SystemName','unsigned 中转站') ON CONFLICT(key) DO UPDATE SET value=excluded.value;"
 find "$ROOT_DIR/runtime/sub2api-data" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 tar -xzf "$stage_dir/sub2api-data.tar.gz" -C "$ROOT_DIR/runtime/sub2api-data"
 find "$ROOT_DIR/runtime/redis-data" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +

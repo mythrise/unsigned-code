@@ -1,0 +1,333 @@
+/* =====================================================================
+   unsigned 中转站 · 31-chrome.css —— 控制台整体外壳 + 全站兜底暗场化
+   ---------------------------------------------------------------------
+   作用域: 控制台外壳选择器天然只存在于 AuthenticatedLayout DOM
+   (sidebar-wrapper 体系),无需路由前缀 —— 这同时覆盖 /wallet(topup)、
+   /subscriptions(subs)等 data-un-route ≠ "console" 但同壳的页面
+   (runtime 的 body 标记是单值,html 类 un-route-console 才是并集)。
+   兜底层(§7-§9)全局生效,保证未专门设计的页面(dashboard/playground/
+   admin/home)整体和谐。拼接顺序: 最后一件。
+   事实来源: components/ui/sidebar.tsx / breadcrumb.tsx / drawer.tsx /
+   progress.tsx、components/data-table/core/pagination.tsx、
+   components/layout/components/{header,app-header,public-header}.tsx;
+   构建 CSS 已验证: @container\/pagination、backdrop-blur-2xl、
+   md:peer-data-[variant=inset]:shadow-sm、data-slot=progress-indicator、
+   bg-clip-text、bg-gradient-to-r 等锚点均存在。
+   与 00-tokens-base.css 的分工: 顶栏玻璃、活动侧栏项银左缘、弹层玻璃、
+   卡片 hover 已由地基完成 —— 本文件绝不重复定义,只补外壳与兜底。
+   ===================================================================== */
+
+/* =====================================================================
+   §1 公共页固定顶栏(PublicHeader,pricing/home/about 共用)
+   scrolled 态胶囊自带 bg-background/60 + backdrop-blur-2xl(40px,超预算)
+   + 双层 drop-shadow(违反纪律)。锚点 .backdrop-blur-2xl 仅 scrolled 时
+   存在 ⇒ 非 scrolled 态零 backdrop-filter,不占预算。
+   (0,5,2) 压过全部工具类;box-shadow 直接声明接管 ring/shadow 合成链。
+   ===================================================================== */
+header.pointer-events-none.fixed.inset-x-0.top-0 nav.backdrop-blur-2xl {
+  background-color: rgba(10, 10, 11, 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(1);
+  backdrop-filter: blur(16px) saturate(1);
+  box-shadow: 0 0 0 1px var(--border),
+    inset 0 1px 0 rgba(237, 237, 242, 0.08); /* 发丝线 + 顶边 specular 替代阴影 */
+}
+/* 移动端全屏菜单遮罩(public-header.tsx 343 行: bg-background/98 + fixed
+   inset-0 + backdrop-blur-2xl): 98% 不透明底上 40px blur 纯耗 GPU 且超出
+   14-20px 纪律带宽 → 摘除 blur(视觉无损,token 已保证底色为 unblack) */
+div.bg-background\/98.fixed.inset-0 {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* =====================================================================
+   §2 侧边栏外壳
+   任务口径: 侧栏 unwell 面(--sidebar 变量本身必须保持 unblack ——
+   body has-[div[data-variant=inset]]:bg-sidebar 会把它当控制台外框底色,
+   改变量会漏色,所以只给 sidebar-inner 铺面)。
+   选中项银左缘由 00-tokens-base §6 负责,此处不重复。
+   ===================================================================== */
+[data-slot="sidebar-inner"] {
+  background-color: var(--card); /* unwell #111114,盖过 .bg-sidebar 工具类 */
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+/* inset 变体(线上默认): 容器自带 p-2 浮岛间距 ⇒ 补圆角 + 发丝线成板 */
+[data-slot="sidebar"][data-variant="inset"] [data-slot="sidebar-inner"] {
+  border: 1px solid var(--sidebar-border);
+  border-radius: 12px;
+}
+/* 非 inset 变体兜底: 右缘发丝线 */
+[data-slot="sidebar"][data-variant="sidebar"] [data-slot="sidebar-container"] {
+  border-color: var(--sidebar-border);
+}
+/* 分组标题 12px 地板(nav-group 的 text-[11px] 低于纪律下限)+ 对比度修复
+   (原 text-muted-foreground/70 ≈4.9:1 → 提为全值 unmuted 7:1)。
+   锚点三保险: SidebarGroupLabel 走 useRender,slot/sidebar 两个 state 键
+   与 sidebar-menu-button 同机制(后者 data-sidebar 已被 PAGE-MAP DOM 证实),
+   另挂 .text-\[11px\] 类锚兜底(sidebar 内该类唯一属于分组标题) */
+[data-slot="sidebar-group-label"],
+[data-sidebar="group-label"],
+[data-slot="sidebar"] .text-\[11px\] {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+/* 折叠轨道 hover 指示线 */
+[data-slot="sidebar-rail"]:hover::after {
+  background-color: var(--sidebar-border);
+}
+
+/* =====================================================================
+   §3 主内容面(sidebar-inset)与页脚
+   md+ 下 tailwind 的 peer-data-[variant=inset]:shadow-sm 特异性 (0,2,0)
+   会压过地基的 main[data-slot=…] (0,1,1) ⇒ 此处以 (0,2,1) 终审:
+   禁 drop-shadow,层次 = unblack 场上 1px 发丝线圈。
+   ===================================================================== */
+[data-slot="sidebar-wrapper"] main[data-slot="sidebar-inset"] {
+  background-color: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* =====================================================================
+   §4 面包屑(SectionPageLayout.Breadcrumb 槽位;BreadcrumbLink 同 Badge
+   走 useRender 无 data-slot 属性 ⇒ 锚 list 内 a)
+   ===================================================================== */
+[data-slot="breadcrumb"],
+[data-slot="breadcrumb-list"] {
+  color: var(--muted-foreground);
+}
+[data-slot="breadcrumb-list"] a {
+  color: var(--muted-foreground);
+  transition: color 0.15s ease-out;
+}
+[data-slot="breadcrumb-list"] a:hover {
+  color: var(--foreground);
+}
+[data-slot="breadcrumb-page"] {
+  color: var(--foreground);
+}
+[data-slot="breadcrumb-separator"] {
+  color: #3a3a41; /* unrule */
+}
+
+/* =====================================================================
+   §5 数据表格(keys / usage-logs / subscriptions / redemption-codes /
+   channels / users … 全部 data-table 体系统一暗场)
+   30-pricing 的斑马纹规则特异性更高,不受本节影响。
+   ===================================================================== */
+/* DataTableView 外框(div.overflow-hidden.rounded-lg.border) */
+.overflow-hidden.rounded-lg.border:has([data-slot="table"]) {
+  background-color: var(--card);
+  border-color: var(--border);
+}
+[data-slot="table-header"] {
+  background-color: var(--table-header);
+}
+[data-slot="table-header"] tr {
+  border-bottom: 1px solid rgba(237, 237, 242, 0.14); /* 表头发丝线 */
+}
+[data-slot="table"] tbody tr:hover {
+  background-color: var(--table-header-hover); /* #16161a */
+}
+[data-slot="table"] tbody tr[data-state="selected"] {
+  background-color: var(--muted);
+}
+
+/* —— 分页器(data-table/core/pagination.tsx,容器类 @container/pagination)
+   当前页按钮是 default 变体(bg-primary)⇒ 每张表格页会多出一枚 unglint
+   面积信号,违反预算 —— 统一降级为 unghost 抬面 + unink 数字 */
+.\@container\/pagination [data-slot="button"].bg-primary {
+  background-color: var(--secondary);
+  background-image: none; /* 撤销地基的主按钮金属高光 */
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+}
+
+/* =====================================================================
+   §6 Drawer(vaul;模型详情抽屉 / 移动端抽屉)—— 不透明第一级表面,
+   不进玻璃白名单(遮罩同 dialog 规格)
+   ===================================================================== */
+[data-slot="drawer-overlay"] {
+  background-color: rgba(10, 10, 11, 0.72);
+  /* 源码遮罩带 supports-backdrop-filter:backdrop-blur-xs → 摘除,
+     遮罩不进玻璃白名单(与 dialog-overlay 同规格) */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-slot="drawer-content"] {
+  background-color: var(--card);
+  border-color: var(--border);
+}
+
+/* =====================================================================
+   §7 进度条(keys 配额列 / wallet 订阅用量)
+   默认 indicator = bg-primary(unglint)且一屏可出现多条 ⇒ 统一银灰;
+   语义例外经由父级 arbitrary-variant 类名识别(api-keys-columns.tsx:
+   '[&_[data-slot=progress-indicator]]:bg-rose-500' 等,类属性子串可匹配),
+   critical 保低饱和红、low 保压饱和 amber。同为 !important 时源序后者胜。
+   ===================================================================== */
+[data-slot="progress-indicator"] {
+  background-color: var(--chart-2) !important; /* unsilver */
+}
+[class*="bg-amber-500"] [data-slot="progress-indicator"] {
+  background-color: var(--warning) !important; /* #d9a05b */
+}
+[class*="bg-rose-500"] [data-slot="progress-indicator"] {
+  background-color: var(--destructive) !important; /* #e5717a */
+}
+
+/* =====================================================================
+   §8 全站彩色工具类闸门(兜底层核心)
+   源码在 keys/pricing 详情/home 等处直写 tailwind 色相工具类
+   (emerald/blue/rose/amber…),变量层管不到 ⇒ 按语义归并:
+   - 冷色/装饰色 → 银灰(text)/中性 tint(bg)/发丝线(border)
+   - red/rose    → 低饱和红(保留错误语义,防误操作纪律)
+   - amber/yellow/orange 文字 → 银灰(装饰居多;真警示走 --warning 变量,
+     不受影响);背景/描边 → 中性(进度条例外已在 §7 更晚声明接管)
+   text/border 用 [class*=](需连变体前缀一并压住);
+   bg 用 [class^=]/[class*=" "](整 token 匹配,避免误伤挂在父级的
+   [&_…]:bg-rose-500 这类 arbitrary-variant 载体类)。
+   !important: 必须压过 .dark\:… (0,2,0) 变体与 hover 态。
+   ===================================================================== */
+/* —— 文字: 冷色/装饰 → unsilver —— */
+[class*="text-emerald-"],
+[class*="text-green-"],
+[class*="text-teal-"],
+[class*="text-lime-"],
+[class*="text-cyan-"],
+[class*="text-sky-"],
+[class*="text-blue-"],
+[class*="text-indigo-"],
+[class*="text-violet-"],
+[class*="text-purple-"],
+[class*="text-fuchsia-"],
+[class*="text-pink-"],
+[class*="text-yellow-"],
+[class*="text-orange-"] {
+  color: #c7c7ce !important;
+}
+/* —— 文字: 红族 → 低饱和红(语义保留) —— */
+[class*="text-red-"],
+[class*="text-rose-"] {
+  color: #e5717a !important;
+}
+/* —— 背景: 冷色/装饰 → 中性 tint —— */
+[class^="bg-emerald-"], [class*=" bg-emerald-"],
+[class^="bg-green-"],   [class*=" bg-green-"],
+[class^="bg-teal-"],    [class*=" bg-teal-"],
+[class^="bg-lime-"],    [class*=" bg-lime-"],
+[class^="bg-cyan-"],    [class*=" bg-cyan-"],
+[class^="bg-sky-"],     [class*=" bg-sky-"],
+[class^="bg-blue-"],    [class*=" bg-blue-"],
+[class^="bg-indigo-"],  [class*=" bg-indigo-"],
+[class^="bg-violet-"],  [class*=" bg-violet-"],
+[class^="bg-purple-"],  [class*=" bg-purple-"],
+[class^="bg-fuchsia-"], [class*=" bg-fuchsia-"],
+[class^="bg-pink-"],    [class*=" bg-pink-"],
+[class^="bg-amber-"],   [class*=" bg-amber-"],
+[class^="bg-yellow-"],  [class*=" bg-yellow-"],
+[class^="bg-orange-"],  [class*=" bg-orange-"] {
+  background-color: rgba(237, 237, 242, 0.08) !important;
+}
+/* —— 背景: 红族 → 低饱和红 tint —— */
+[class^="bg-red-"],  [class*=" bg-red-"],
+[class^="bg-rose-"], [class*=" bg-rose-"] {
+  background-color: rgba(229, 113, 122, 0.14) !important;
+}
+/* —— 背景: dark:/hover: 变体同闸(源码 70+ 处 dark:bg-* 彩底,强制 .dark
+   下全部生效,整 token 匹配抓不到)。前缀串 "dark:bg-x-"/"hover:bg-x-" 不会
+   出现在 [&_…]:bg-* 载体类里(载体无这些前缀),§7 进度条例外不受误伤;
+   dark:hover:bg-* 含 "hover:bg-" 子串,一并命中 —— */
+[class*="dark:bg-emerald-"], [class*="hover:bg-emerald-"],
+[class*="dark:bg-green-"],   [class*="hover:bg-green-"],
+[class*="dark:bg-teal-"],    [class*="hover:bg-teal-"],
+[class*="dark:bg-lime-"],    [class*="hover:bg-lime-"],
+[class*="dark:bg-cyan-"],    [class*="hover:bg-cyan-"],
+[class*="dark:bg-sky-"],     [class*="hover:bg-sky-"],
+[class*="dark:bg-blue-"],    [class*="hover:bg-blue-"],
+[class*="dark:bg-indigo-"],  [class*="hover:bg-indigo-"],
+[class*="dark:bg-violet-"],  [class*="hover:bg-violet-"],
+[class*="dark:bg-purple-"],  [class*="hover:bg-purple-"],
+[class*="dark:bg-fuchsia-"], [class*="hover:bg-fuchsia-"],
+[class*="dark:bg-pink-"],    [class*="hover:bg-pink-"],
+[class*="dark:bg-amber-"],   [class*="hover:bg-amber-"],
+[class*="dark:bg-yellow-"],  [class*="hover:bg-yellow-"],
+[class*="dark:bg-orange-"],  [class*="hover:bg-orange-"] {
+  background-color: rgba(237, 237, 242, 0.08) !important;
+}
+[class*="dark:bg-red-"],  [class*="hover:bg-red-"],
+[class*="dark:bg-rose-"], [class*="hover:bg-rose-"] {
+  background-color: rgba(229, 113, 122, 0.14) !important;
+}
+/* 孤例: system-tasks-panel 的 [&_span]:bg-sky-500 状态点(载体前缀闸抓不到)
+   → 点位灰化为 unsteel;作用域与原工具类一致(该载体下全部 span) */
+[class*="[&_span]:bg-sky-"] span {
+  background-color: #85858d !important;
+}
+/* 彩色 ring: 仅 amber 族在源码出现(home feature 卡 / 表单 dirty 徽标),
+   均为装饰性 1px 环 → 压成发丝线中性环(--tw-ring-color 是 ring 合成源) */
+[class*="ring-amber-"] {
+  --tw-ring-color: rgba(237, 237, 242, 0.14) !important;
+}
+/* —— 描边: 冷色/装饰 → 发丝线;红族 → 低饱和红线 —— */
+[class*="border-emerald-"],
+[class*="border-green-"],
+[class*="border-teal-"],
+[class*="border-lime-"],
+[class*="border-cyan-"],
+[class*="border-sky-"],
+[class*="border-blue-"],
+[class*="border-indigo-"],
+[class*="border-violet-"],
+[class*="border-purple-"],
+[class*="border-fuchsia-"],
+[class*="border-pink-"],
+[class*="border-amber-"],
+[class*="border-yellow-"],
+[class*="border-orange-"] {
+  border-color: var(--border) !important;
+}
+[class*="border-red-"],
+[class*="border-rose-"] {
+  border-color: rgba(229, 113, 122, 0.35) !important;
+}
+
+/* =====================================================================
+   §9 渐变闸门(home hero/cta/stat 等装饰渐变)
+   渐变文字(bg-clip-text + text-transparent)不能直接 none —— 文字会消失,
+   改银白渐变;其余装饰渐变直接清除,背景回落各自 bg-color(§8 已灰)。
+   ===================================================================== */
+[class*="bg-clip-text"][class*="bg-gradient-to-"] {
+  background-image: linear-gradient(135deg, #ededf2 0%, #c7c7ce 100%) !important;
+}
+[class*="bg-gradient-to-"]:not([class*="bg-clip-text"]) {
+  background-image: none !important;
+}
+
+/* =====================================================================
+   §10 对比度与字号物理门禁(全站兜底)
+   - text-muted-foreground/40·50·60 派生在 unblack 场 ≈2.4-3.6:1,跌破次要
+     文字 4.5:1 门禁 → 统一钳到 uncomment #85858D(5.3:1 on unblack)。
+     /30 是纯装饰分隔符(·/—)不动;disabled: 变体是独立 token 不受影响
+     (禁用态豁免);/70·/80 本身 ≥4.9:1 保留层次。
+   - 字号地板 12px: text-[9px]/[10px]/[11px] 全部提为 12px(pricing 工具栏
+     计数徽章、侧栏分组标题、playground 参数计数点等;构建 CSS 三类均存在,
+     8px 不存在)。若个别微徽章溢出由 QA 回报个案处理。
+   ===================================================================== */
+.text-muted-foreground\/40,
+.text-muted-foreground\/50,
+.text-muted-foreground\/60 {
+  color: #85858d;
+}
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 12px;
+}
+
+/* =====================================================================
+   §11 reduced-motion: 本文件新增过渡全部即时
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="breadcrumb-list"] a {
+    transition: none;
+  }
+}

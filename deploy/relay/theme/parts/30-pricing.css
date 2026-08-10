@@ -1,0 +1,152 @@
+/* =====================================================================
+   unsigned 中转站 · 30-pricing.css —— 公开定价页(/pricing 模型广场)
+   ---------------------------------------------------------------------
+   作用域: body[data-un-route="pricing"](00-runtime.js 写入;html 同步
+   带 .un-route-pricing)。拼接顺序在 21-subs.css 之后、31-chrome.css 之前。
+   事实来源: features/pricing/*(index.tsx / model-card.tsx / pricing-table.tsx
+   / pricing-toolbar.tsx / pricing-sidebar.tsx / search-bar.tsx)+
+   index.356d257af7.css 逐一 grep 验证(h-[600px] / max-w-[1800px] /
+   bg-muted\/60 / hover\:bg-muted\/20 / grid-cols-[330px… 均存在)。
+   纪律要点(DESIGN-SPEC §5.5): 定价页是信息页,零 unglint 面积信号——
+   页内唯一保留的 unglint 是 PublicHeader 的「登录」CTA(不在 main 内,
+   不受本文件降级规则影响)。
+   与 21-subs.css 的关系: /pricing 没有订阅套餐卡(那在 /wallet);
+   本页"套餐卡形态" = 模型卡,按同一套视觉词汇独立实现
+   (unwell 面 + 发丝线 + 顶边 specular),不依赖 21 的类名 ⇒ 无加载顺序耦合。
+   ===================================================================== */
+
+/* =====================================================================
+   §1 彩色氛围层中和(风险清单 #2)
+   锚点: features/pricing/index.tsx 164-178 行 aria-hidden 装饰层,
+   内联 style 三段 oklch 彩色 radial-gradient。display 未内联 ⇒ 类选择器即可杀。
+   .fixed 的 PublicHeader 不带 .absolute,不会误伤。
+   ===================================================================== */
+body[data-un-route="pricing"] div[aria-hidden].pointer-events-none.absolute.inset-x-0.top-0 {
+  display: none;
+}
+
+/* =====================================================================
+   §2 英雄区 + 搜索
+   h1/统计文案吃 token(unink/unmuted)。搜索框是裸 input(非 data-slot=input,
+   search-bar.tsx 55-68 行),单独铺 unwell 半透明面;其 focus:ring-primary/20
+   编译后即 unglint 20% 银环,无需覆盖。
+   ===================================================================== */
+body[data-un-route="pricing"] header input[type="text"] {
+  background-color: rgba(17, 17, 20, 0.8); /* unwell @80%,§4.2 同款 */
+  border-color: var(--input);
+  transition: border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+/* placeholder 原生 placeholder:text-muted-foreground/50 在输入面上 ≈3.1:1,
+   低于次要文字 4.5:1 门禁 → 提到全值 unmuted(6.75:1) */
+body[data-un-route="pricing"] header input[type="text"]::placeholder {
+  color: var(--muted-foreground);
+}
+/* 数字统计(模型数)与全页货币数字: 等宽数位 */
+body[data-un-route="pricing"] .font-mono,
+body[data-un-route="pricing"] .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================================
+   §3 页面级亮信号降级(零 unglint 面积信号)
+   命中: 工具栏分段控件活动项(pricing-toolbar.tsx 122 行
+   'bg-primary text-primary-foreground shadow-sm')、卡片/表格区任何
+   default 按钮。(0,2,2) 压过 .bg-primary/hover 派生 (≤0,2,0)。
+   PublicHeader 登录 CTA 在 main 之外,保持 unglint。
+   ===================================================================== */
+body[data-un-route="pricing"] main .bg-primary {
+  background-color: var(--secondary);      /* unghost */
+  background-image: none;                  /* 撤销 00-tokens 的主按钮金属高光 */
+  color: var(--foreground);                /* unink */
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+}
+/* text-primary 链接/数值 → unsilver(信息页不占亮信号预算) */
+body[data-un-route="pricing"] main .text-primary {
+  color: var(--chart-2); /* #c7c7ce unsilver */
+}
+
+/* =====================================================================
+   §4 工具栏与筛选侧栏表面(裸 div.rounded-xl.border / aside.rounded-xl.border)
+   第一级表面 unwell + 发丝线 + 顶边 specular(§4.3 卡片同款,比玻璃低一档)
+   ===================================================================== */
+body[data-un-route="pricing"] main > .rounded-xl.border,
+body[data-un-route="pricing"] aside.rounded-xl.border {
+  background-color: var(--card); /* unwell #111114 */
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+/* 分段控件容器(bg-muted/60 胶囊)在 unwell 面上退暗一档,凹槽感 */
+body[data-un-route="pricing"] main .bg-muted\/60 {
+  background-color: rgba(10, 10, 11, 0.6); /* unblack @60% */
+}
+
+/* =====================================================================
+   §5 模型卡(裸 div.group.rounded-xl.border,非 data-slot=card)
+   与订阅套餐卡同一视觉词汇: unwell 面 + 发丝线 + 顶边 specular;
+   hover 只提亮发丝线与底色(禁位移/禁 drop-shadow)。
+   本规则特异性高于 hover:bg-muted/20 (0,2,0) ⇒ 自带 hover 一并接管。
+   ===================================================================== */
+body[data-un-route="pricing"] main .group.rounded-xl.border {
+  background-color: var(--card);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-un-route="pricing"] main .group.rounded-xl.border {
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+}
+body[data-un-route="pricing"] main .group.rounded-xl.border:hover {
+  background-color: var(--table-header-hover); /* #16161a 提亮半档 */
+  border-color: rgba(237, 237, 242, 0.2);
+}
+/* 卡内「详情/复制」小按钮(裸 button.rounded-md.border) */
+body[data-un-route="pricing"] main .group.rounded-xl.border button.rounded-md.border {
+  border-color: var(--border);
+}
+body[data-un-route="pricing"] main .group.rounded-xl.border button.rounded-md.border:hover {
+  border-color: rgba(237, 237, 242, 0.2);
+}
+
+/* =====================================================================
+   §6 价格表(表格视图,data-table 体系)
+   斑马纹 unwell/unsurface + 表头发丝线;容器发丝线圆角(DataTableView
+   wrapper = div.overflow-hidden.rounded-lg.border)。
+   行 hover 需自带(斑马纹特异性 (0,3,3) 已压过组件 hover 工具类)。
+   ===================================================================== */
+body[data-un-route="pricing"] .overflow-hidden.rounded-lg.border {
+  background-color: var(--card);
+  border-color: var(--border);
+}
+body[data-un-route="pricing"] [data-slot="table-header"] {
+  background-color: var(--table-header); /* unwell */
+}
+body[data-un-route="pricing"] [data-slot="table-header"] tr {
+  border-bottom: 1px solid rgba(237, 237, 242, 0.14); /* 表头发丝线(unrule 档) */
+}
+body[data-un-route="pricing"] [data-slot="table"] tbody tr:nth-child(odd) {
+  background-color: var(--card);    /* unwell #111114 */
+}
+body[data-un-route="pricing"] [data-slot="table"] tbody tr:nth-child(even) {
+  background-color: var(--popover); /* unsurface #141418 */
+}
+body[data-un-route="pricing"] [data-slot="table"] tbody tr:hover {
+  background-color: var(--muted);   /* #1e1e23,两种斑马底上均可辨 */
+}
+body[data-un-route="pricing"] [data-slot="table"] tbody tr[data-state="selected"] {
+  background-color: var(--muted);
+}
+/* 单元格价格数字: unink + 等宽(§2 的 .font-mono 规则已覆盖数位;此处仅色) */
+body[data-un-route="pricing"] [data-slot="table-cell"] .font-mono {
+  color: var(--foreground);
+}
+
+/* =====================================================================
+   §7 reduced-motion: 本文件新增过渡全部即时
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body[data-un-route="pricing"] header input[type="text"],
+  body[data-un-route="pricing"] main .group.rounded-xl.border {
+    transition: none;
+  }
+}

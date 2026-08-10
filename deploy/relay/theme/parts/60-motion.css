@@ -1,0 +1,288 @@
+/* =====================================================================
+   unsigned 中转站 · 60-motion.css —— 富动态交互层(合并序最后一件)
+   ---------------------------------------------------------------------
+   在既有高级黑之上再叠一层"活"的细节,抄月之暗面 moonshot.cn 与
+   xAI/Grok 的克制动态: 光标聚光卡 · 磁吸扫光 CTA · 中心展开导航下划线 ·
+   缩小并微动的厂商图标 · 极细颗粒噪声 · 缓旋日食微光 · 进场 reveal。
+   纪律(全篇恪守):
+     - 只用 transform / opacity 做动画(合成层,无 layout / paint 抖动);
+     - 灰阶纪律,无任何彩色色相(高光=极淡冷白,唯一亮=纯白);
+     - 零外部资源: 无 @import,无 url()(噪声用纯 CSS 重复渐变,非 SVG 数据 URI,
+       以满足 validate.py "url() 总数为 0" 硬门禁);
+     - reduced-motion 下一切静止/即时;
+     - 运行时写入的 CSS 变量: --mx/--my(光标相对卡片,px)、
+       --un-mag-x/--un-mag-y(主 CTA 磁吸位移,px);均带兜底值,JS 缺席不塌。
+   依赖变量(50-premium 定义,合并序在前,稳定可用):
+     --un-ease --un-hair --un-hair-strong --un-glint --un-void。
+   ===================================================================== */
+
+/* 运行时写入变量的默认值(JS 缺席即回落到这些静止值;同时满足 var() 引用审计):
+   --mx/--my  光标相对卡片位置(默认居中,配合 opacity:0 = 不可见);
+   --un-mag-x/--un-mag-y  主 CTA 磁吸位移(默认 0 = 不位移)。 */
+:root {
+  --mx: 50%;
+  --my: 50%;
+  --un-mag-x: 0px;
+  --un-mag-y: 0px;
+}
+
+/* =====================================================================
+   §1 · 光标追踪聚光卡 —— 一层随光标移动的极淡冷白高光(mix-blend screen)
+   作用域: 首页 / 定价页的卡片与定价模型卡(与 50-premium 卡片提升同域,
+   不外溢到控制台数据卡,降低评审面)。
+   实现: 卡内 ::before 承载 radial-gradient,位置由 --mx/--my 驱动;
+   z-index:-1 + isolation:isolate → 严格位于卡面之上、内容之下(screen 与
+   卡面深黑相乘出冷光,绝不压文字);默认 opacity:0,hover 才点亮。
+   ===================================================================== */
+.un-route-home [data-slot="card"],
+.un-route-pricing [data-slot="card"],
+.un-route-pricing .group[class~="rounded-xl"][class~="border"] {
+  position: relative;
+  isolation: isolate;
+}
+.un-route-home [data-slot="card"]::before,
+.un-route-pricing [data-slot="card"]::before,
+.un-route-pricing .group[class~="rounded-xl"][class~="border"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 190px at var(--mx, 50%) var(--my, 50%),
+    rgba(224, 229, 242, 0.11) 0%,
+    rgba(210, 216, 232, 0.045) 42%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.45s var(--un-ease);
+}
+.un-route-home [data-slot="card"]:hover::before,
+.un-route-pricing [data-slot="card"]:hover::before,
+.un-route-pricing .group[class~="rounded-xl"][class~="border"]:hover::before,
+.un-route-home [data-slot="card"]:focus-within::before,
+.un-route-pricing [data-slot="card"]:focus-within::before,
+.un-route-pricing .group[class~="rounded-xl"][class~="border"]:focus-within::before {
+  opacity: 1;
+}
+
+/* =====================================================================
+   §2 · 磁吸 + 扫光按钮
+   a) 主 CTA(纯白 pill,唯一亮信号): 磁吸位移由 JS 写 --un-mag-x/-y(≤4px),
+      CSS 以 !important 接管 transform(压过 50-premium 的 hover 抬升,并把
+      -1px 抬升并入 hover 分支,二者不再互斥);一道斜向暗色高光扫过(::after)。
+   b) 次按钮: hover 发丝边更亮 + 一圈极淡外环(50-premium 已提亮边色,此处只加
+      细微外环强化"被点亮"感)。
+   ===================================================================== */
+/* 主 CTA: 磁吸 transform 接管(带兜底 0,JS 缺席=不位移) */
+body[data-unsigned] button[class~="bg-primary"],
+body[data-unsigned] a[class~="bg-primary"][class~="inline-flex"] {
+  position: relative;
+  overflow: hidden; /* 裁切扫光带到 pill 形;outline/box-shadow 在外框外,不受裁切 */
+  transform: translate(var(--un-mag-x, 0px), var(--un-mag-y, 0px)) !important;
+}
+body[data-unsigned] button[class~="bg-primary"]:hover,
+body[data-unsigned] a[class~="bg-primary"][class~="inline-flex"]:hover {
+  transform: translate(var(--un-mag-x, 0px), calc(var(--un-mag-y, 0px) - 1px)) !important;
+}
+/* 扫光带: 白 pill 上一道极淡暗色斜向反光,hover 时自左掠过一次 */
+body[data-unsigned] button[class~="bg-primary"]::after,
+body[data-unsigned] a[class~="bg-primary"][class~="inline-flex"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    rgba(6, 6, 7, 0.10) 47%,
+    rgba(6, 6, 7, 0.16) 50%,
+    rgba(6, 6, 7, 0.10) 53%,
+    transparent 68%
+  );
+  transform: translateX(-160%);
+}
+body[data-unsigned] button[class~="bg-primary"]:hover::after,
+body[data-unsigned] a[class~="bg-primary"][class~="inline-flex"]:hover::after {
+  animation: un-sweep 0.9s var(--un-ease);
+}
+@keyframes un-sweep {
+  from { transform: translateX(-160%); }
+  to   { transform: translateX(160%); }
+}
+/* 次按钮 hover: 发丝边被点亮时补一圈极淡外环(纯灰阶) */
+body[data-unsigned] button[class~="bg-secondary"]:hover,
+body[data-unsigned] button[class~="border-input"]:not([class~="bg-primary"]):hover,
+body[data-unsigned] a[class~="border-input"][class~="inline-flex"]:not([class~="bg-primary"]):hover {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 6px 22px -14px rgba(255, 255, 255, 0.30) !important;
+}
+
+/* =====================================================================
+   §3 · 导航动画下划线 —— 公共顶栏文本链接 hover 自中心展开的发丝下划线
+   锚点: 公共顶栏(pricing/home/about)固定 header 内 nav 的文本链接
+   (text-[13px] font-medium),天然排除 logo(无此类)与 Sign in(text-xs
+   的 bg-primary 按钮)。scaleX(0→1) 只动 transform。
+   ===================================================================== */
+body[data-unsigned] header.pointer-events-none.fixed nav a[class*="text-[13px]"] {
+  position: relative;
+}
+body[data-unsigned] header.pointer-events-none.fixed nav a[class*="text-[13px]"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: calc(100% - 24px); /* 让开左右各 px-3=12px 内边距,与文字等宽 */
+  height: 1px;
+  background: var(--un-hair-strong);
+  transform: translateX(-50%) scaleX(0);
+  transform-origin: center;
+  transition: transform 0.42s var(--un-ease);
+  pointer-events: none;
+}
+body[data-unsigned] header.pointer-events-none.fixed nav a[class*="text-[13px]"]:hover::after,
+body[data-unsigned] header.pointer-events-none.fixed nav a[class*="text-[13px]"]:focus-visible::after {
+  transform: translateX(-50%) scaleX(1);
+}
+
+/* =====================================================================
+   §4 · 厂商图标缩小 + 微动
+   模型卡左上头像盒 bg-muted/40 size-9(sm:size-10)→ 收到约 size-7(1.75rem),
+   内嵌 28px lobe 图标同步收到 1.4rem,给纯黑场更多留白;卡 hover 时头像盒
+   轻微放大(scale 1.08,只动 transform)。灰阶→彩色出彩仍由 50-premium 承接。
+   ===================================================================== */
+.un-route-pricing .group[class~="rounded-xl"] [class*="bg-muted"][class~="size-9"] {
+  width: 1.75rem !important;   /* size-7,压过 size-9 与 sm:size-10(!important 跨媒体查询取胜) */
+  height: 1.75rem !important;
+  border-radius: 9px !important;
+  transition: transform 0.4s var(--un-ease) !important;
+}
+.un-route-pricing .group[class~="rounded-xl"] [class*="bg-muted"][class~="size-9"] svg,
+.un-route-pricing .group[class~="rounded-xl"] [class*="bg-muted"][class~="size-9"] img {
+  width: 1.4rem !important;    /* 22px,盒内留一圈呼吸 */
+  height: 1.4rem !important;
+}
+.un-route-pricing .group[class~="rounded-xl"]:hover [class*="bg-muted"][class~="size-9"],
+.un-route-pricing .group[class~="rounded-xl"]:focus-within [class*="bg-muted"][class~="size-9"] {
+  transform: scale(1.08) !important;
+}
+
+/* =====================================================================
+   §5 · 细颗粒噪声层 —— 纯 CSS 重复径向点阵(非 url()/SVG,满足零资产门禁)
+   两层不同步长(3px / 5px)的极小点阵互相拍频 → 伪随机颗粒感;满屏 fixed,
+   opacity 极低(~0.025),mix-blend overlay,让纯黑不死板。静态(含 reduced-motion)。
+   body[data-unsigned]::before 全站唯一,不与 50-premium 的 ::after 暗角冲突。
+   ===================================================================== */
+body[data-unsigned]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000; /* 覆于全部内容之上;pointer-events:none 不拦交互 */
+  pointer-events: none;
+  opacity: 0.025;
+  mix-blend-mode: overlay;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.85) 0.55px, transparent 0.6px),
+    radial-gradient(rgba(255, 255, 255, 0.6) 0.5px, transparent 0.6px);
+  background-size: 3px 3px, 5px 5px;
+  background-position: 0 0, 1px 2px;
+  contain: strict;
+}
+
+/* =====================================================================
+   §6 · 日食光环增强 —— 仅 auth: 一层极缓慢旋转的 conic 微光,叠在 #un-aura 环上
+   mask 把 conic 收束成一条环带(贴合 ~42% 的日食 rim),72s 匀速自转,只动
+   transform。#un-aura 容器 opacity 已按路由门控,非 auth 时整层不可见,双重保险。
+   ===================================================================== */
+html.un-route-auth #un-aura::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: min(78vw, 940px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.055) 55deg,
+    transparent 120deg,
+    rgba(255, 255, 255, 0.03) 200deg,
+    transparent 262deg,
+    rgba(255, 255, 255, 0.05) 320deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(circle,
+    transparent 38%, #000 41.5%, #000 47%, transparent 55%);
+  mask: radial-gradient(circle,
+    transparent 38%, #000 41.5%, #000 47%, transparent 55%);
+  mix-blend-mode: screen;
+  will-change: transform;
+  animation: un-aura-spin 72s linear infinite;
+}
+@keyframes un-aura-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* =====================================================================
+   §7 · 进场 reveal —— .un-reveal 初始下沉+透明,入视口加 .in 归位
+   关键安全: 初始隐藏态挂在 html.un-motion 前置类(JS 启动即加)之下 →
+   JS 缺席时 .un-reveal 无隐藏态,内容始终可见,绝不"白屏吞内容"。
+   ===================================================================== */
+html.un-motion .un-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.7s var(--un-ease), transform 0.7s var(--un-ease);
+  will-change: opacity, transform;
+}
+html.un-motion .un-reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* =====================================================================
+   §8 · reduced-motion —— 一切静止/即时,不吞内容
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  /* 聚光卡: 仍可 hover 亮起,但去掉过渡(即时),避免运动 */
+  .un-route-home [data-slot="card"]::before,
+  .un-route-pricing [data-slot="card"]::before,
+  .un-route-pricing .group[class~="rounded-xl"][class~="border"]::before {
+    transition: none !important;
+  }
+  /* 扫光/自转/下划线过渡全部静止 */
+  body[data-unsigned] button[class~="bg-primary"]::after,
+  body[data-unsigned] a[class~="bg-primary"][class~="inline-flex"]::after {
+    display: none !important;
+  }
+  html.un-route-auth #un-aura::before {
+    animation: none !important;
+  }
+  body[data-unsigned] header.pointer-events-none.fixed nav a[class*="text-[13px]"]::after {
+    transition: none !important;
+  }
+  .un-route-pricing .group[class~="rounded-xl"] [class*="bg-muted"][class~="size-9"] {
+    transition: none !important;
+  }
+  /* reveal: 直接呈现,永不隐藏 */
+  html.un-motion .un-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* =====================================================================
+   §9 · 移动端: 关闭满屏噪声混合层(省合成)+ 收敛磁吸(触屏无 hover 意义)
+   ===================================================================== */
+@media (max-width: 640px) {
+  body[data-unsigned]::before {
+    display: none !important;
+  }
+}

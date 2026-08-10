@@ -1,0 +1,232 @@
+/* =====================================================================
+   unsigned 中转站 · 10-auth.css —— 认证族页面(登录/注册/忘记密码/2FA)
+   ---------------------------------------------------------------------
+   作用域: body[data-un-route="auth"](由 00-runtime.js 写入;html.un-route-auth
+   为等价锚点,本文件统一用 body 口径)。拼接顺序必须在 00-tokens-base.css 之后。
+
+   DOM 事实(PAGE-MAP §2.1/§2.2 + auth-layout.tsx 逐行核实):
+     根      div.relative.grid.h-svh(00-tokens §5 已置 transparent 透星空)
+     品牌区  a[href='/'] > img.h-8.w-8.rounded-full + h1.text-xl.font-medium
+     卡容器  div.container > div.mx-auto.flex.w-full.flex-col
+             (sm:w-[480px];sm:p-8 = 32px 内距,天然即玻璃卡内距,不另写 padding)
+     表单    form.grid.gap-4;字段 [data-slot=form-item] > label + input;
+             提交 button[type=submit][data-slot=button](default 变体 = unglint)
+
+   构建 CSS 选择器抽查(index.356d257af7.css,grep -oF 计数):
+     .container×7  .h-svh×1  .mx-auto×1  .space-y-8×1  w-\[480px\]×1
+     data-slot=form-item×4  data-slot=input×14  aria-invalid×60  ✓ 全部真实存在
+
+   纪律自查:
+   - 玻璃预算: 本页 backdrop-filter 仅认证卡 1 个(+dialog/popover 按需,≤4)。
+   - 亮信号预算: 提交按钮(bg-primary=unglint,由 token 层完成)= 每视口唯一;
+     页头「注册/登录」链接是 muted+underline,仅 hover 时 text-primary,不占预算。
+   - 标语只在 sign-in / sign-up 出现: :has(input[name=username]) 判别——
+     两页表单均有 username 字段;forgot-password 只有 email、otp 只有 otp
+     (已对 forgot-password-form.tsx / otp-form.tsx 源码核实),纯 CSS ::after
+     呈现,零 JS、天然幂等。不支持 :has 的老浏览器 = 无标语,可接受降级。
+   - ≤640px(实取 639.98px 对齐 Tailwind sm 断点): 卡片全宽去玻璃降级。
+   - 全部字号 ≥12px;中文零 letter-spacing,Latin 标语 0.08em / EDU 徽章 0.1em。
+   - 动效: 仅认证卡进场 320ms(允许清单 #1)与 EDU 徽章淡入 150ms(#6),
+     全部包在 prefers-reduced-motion: no-preference 内,reduce 时直接以终态出现。
+   - .un-edu* / .un-edu-hint 是 10-auth-edu.js 模块自带样式,故意不加路由前缀
+     (profile 绑邮箱 dialog / 忘记密码等场景同样命中);地基未定义这些类,
+     本文件是唯一定义点,不构成重复。
+   ===================================================================== */
+
+/* =====================================================================
+   §1 页面场 —— 星空最亮处
+   在卡片所在区域叠一层极淡的银色环境光(grayscale,α≤0.035,非信号、
+   非 glow 装饰,只是把「星空在此最亮」说出来)。与 00-tokens §5 的
+   transparent 规则同特异性(0,3,2),本文件在后 ⇒ 源顺序取胜;
+   gradient 两端均为透明/近透明,星空 canvas 仍然透出。
+   ===================================================================== */
+body[data-un-route="auth"] div.relative.grid.h-svh {
+  background: radial-gradient(
+    ellipse 90% 70% at 50% 36%,
+    rgba(237, 237, 242, 0.035),
+    rgba(237, 237, 242, 0) 65%
+  );
+}
+
+/* =====================================================================
+   §2 居中液态玻璃卡(DESIGN-SPEC §2 标准配方,本页唯一 backdrop-filter)
+   position:relative 供 §6 标语 ::after 绝对定位锚用
+   ===================================================================== */
+body[data-un-route="auth"] .container > .mx-auto.flex.w-full.flex-col {
+  position: relative;
+  background: rgba(20, 20, 24, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1);
+  backdrop-filter: blur(16px) saturate(1);
+  border: 1px solid rgba(237, 237, 242, 0.1);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+  border-radius: var(--radius, 0.875rem);
+}
+
+/* 进场动效(允许清单 #1): 320ms ease-out,组件挂载即路由进入,天然只播一次 */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-un-route="auth"] .container > .mx-auto.flex.w-full.flex-col {
+    animation: un-auth-card-in 320ms ease-out both;
+  }
+}
+@keyframes un-auth-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* backdrop-filter 不可用 → 不透明 unsurface(§2 降级条款) */
+@supports not ((backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px))) {
+  body[data-un-route="auth"] .container > .mx-auto.flex.w-full.flex-col {
+    background: #141418;
+  }
+}
+
+/* =====================================================================
+   §3 品牌区(左上 logo + 站名;src/文本改写由 00-runtime.js 负责)
+   ===================================================================== */
+/* logo 环形头像加 1px 发丝线包边,银黑铬面 logo 在暗场上的收边 */
+body[data-un-route="auth"] a[href="/"] img.rounded-full {
+  box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.12);
+}
+/* 站名: unink,权重 500;中文为主 ⇒ 不加 letter-spacing */
+body[data-un-route="auth"] a[href="/"] h1 {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+/* =====================================================================
+   §4 输入框 —— 银环 focus 与错误态
+   组件自带 focus-visible:border-ring + ring-ring/50(token 已银化),
+   此处仅做 .dark 瞬时缺失帧的兜底钉固;错误态沿 --destructive 低饱和红。
+   ===================================================================== */
+body[data-un-route="auth"] [data-slot="input"]:focus-visible,
+body[data-un-route="auth"] [data-slot="textarea"]:focus-visible {
+  border-color: var(--ring);
+}
+body[data-un-route="auth"] [data-slot="input"][aria-invalid="true"],
+body[data-un-route="auth"] [data-slot="textarea"][aria-invalid="true"] {
+  border-color: rgba(229, 113, 122, 0.6);
+}
+/* 错误文案(form-message = p.text-destructive): token 已换色,钉一道字号地板 */
+body[data-un-route="auth"] [data-slot="form-message"] {
+  font-size: max(0.875rem, 12px);
+}
+
+/* =====================================================================
+   §5 主按钮 —— 唯一 unglint
+   default 变体(bg-primary)+ 顶边金属高光已由 00-tokens §1/§6 完成;
+   认证页表单只有一个 default 按钮(提交),预算天然成立,无需页面级降级。
+   此处不写任何规则,仅留此注释供 QA 对照。
+   ===================================================================== */
+
+/* =====================================================================
+   §6 标语(一次性,低调): 仅 sign-in / sign-up(:has 判别,见文件头)
+   绝对定位于玻璃卡下缘外 24px,不参与布局、不可交互;
+   纯 Latin 文案 ⇒ letter-spacing 0.08em 合规;#8E8E96(unsteel)
+   on unblack = 6.09:1 ≥ 4.5:1 次要文字门禁 ✓
+   ===================================================================== */
+body[data-un-route="auth"]
+  .container
+  > .mx-auto.flex.w-full.flex-col:has(input[name="username"])::after {
+  content: "Find the question that pulls you forward.";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 24px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8e8e96;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+/* =====================================================================
+   §7 移动端(≤640px,取 639.98px 对齐 Tailwind sm): 卡片全宽去玻璃
+   w-full 本就全宽(sm:w-[480px] 仅 ≥640px 生效);去 blur/边框/圆角,
+   页面场即表面 —— 星点极暗(α 多数≈0.1)不影响 ≥7:1 正文对比。
+   注意本块必须位于 §2 的 @supports 降级块之后(同特异性靠源顺序压过其
+   不透明底,移动端统一回透明)。
+   ===================================================================== */
+@media (max-width: 639.98px) {
+  body[data-un-route="auth"] .container > .mx-auto.flex.w-full.flex-col {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  /* 标语跟随收紧 */
+  body[data-un-route="auth"]
+    .container
+    > .mx-auto.flex.w-full.flex-col:has(input[name="username"])::after {
+    margin-top: 8px;
+  }
+}
+
+/* =====================================================================
+   §8 EDU 模块样式(配套 10-auth-edu.js;节点全部由该 JS 创建,天然无副作用,
+   故不加路由前缀 —— profile 绑邮箱 dialog / 忘记密码页同样命中)
+   对比度: 徽章 unsilver #C7C7CE on unghost #232328 = 9.30:1 ✓;
+   微文案/提示 --muted-foreground ≥6.5:1 ✓;全部 12px(字号地板)。
+   "EDU" 为纯 Latin 子 span ⇒ tracking 0.1em;中文部分零 tracking。
+   ===================================================================== */
+.un-edu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.un-edu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--secondary, #232328);
+  border: 1px solid rgba(199, 199, 206, 0.45);
+  color: var(--secondary-foreground, #c7c7ce);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.un-edu-badge-en {
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+.un-edu-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground, #9a9aa2);
+}
+/* 注册页表单末尾提示行(JS 仅在 /sign-up 插入) */
+.un-edu-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted-foreground, #9a9aa2);
+}
+/* EDU 徽章淡入 150ms(允许清单 #6;仅声明于 no-preference,reduce 即终态) */
+@media (prefers-reduced-motion: no-preference) {
+  [data-un-edu] {
+    animation: un-edu-in 150ms ease-out both;
+  }
+}
+@keyframes un-edu-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

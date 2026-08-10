@@ -1,0 +1,68 @@
+/* =====================================================================
+   unsigned 中转站 · 40-qa-fixes.css —— 浏览器 QA 视觉复核修正层
+   ---------------------------------------------------------------------
+   来源: 本机 headless 浏览器逐页 QA(login/signup/wallet/pricing/home,
+   桌面 1440 + 移动 390),对照品牌纪律「纯灰阶 · 每视口唯一亮信号」发现的
+   三处残留色相/品牌泄漏。本文件在合并顺序中【最后】加载,故:
+     - 对 app 的 dark 工具类(特异性 (0,2,0))用同/高特异性 + !important 覆盖;
+     - 对元素【行内 style】(如头像哈希色)必须 !important 才能压过。
+   刻意与语义纪律一致: 保留 --destructive 低饱和红(真错误必须可见),
+   仅中和「装饰性」暖色(warning 徽章)与「按用户名哈希生成」的头像随机色。
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   QA-1 · 导航头像回退底色泄漏(全站认证页可见)
+   现象: [data-slot="avatar-fallback"] 带行内 style
+         `background-color: rgb(141,55,185); color:white`(new-api 按用户名
+         哈希生成的随机品牌色,紫/蓝/绿等),是灰阶场里唯一的高彩块。
+   处置: 强制炭灰面 + 银字 + 发丝线,与玻璃体系同源;!important 压行内 style。
+   --------------------------------------------------------------------- */
+[data-slot="avatar-fallback"] {
+  background-color: #1b1b1f !important;
+  background-image: linear-gradient(180deg, #232328 0%, #141418 100%) !important;
+  color: #c7c7ce !important;
+  box-shadow: inset 0 0 0 1px rgba(237, 237, 242, 0.10) !important;
+  font-weight: 600 !important;
+}
+/* 头像根框的发丝线,让灰阶头像仍有边界(部分皮肤用 ring) */
+[data-slot="avatar"] {
+  box-shadow: inset 0 0 0 1px rgba(58, 58, 65, 0.9);
+}
+
+/* ---------------------------------------------------------------------
+   QA-2 · warning 语义色被【装饰性】使用导致的暖色泄漏
+   现象: 定价/模型广场页 "Dynamic Pricing" 徽章用 Badge 的 warning 变体,
+         text-warning = --warning(#d9a05b 琥珀),成为整页唯一色相,且它标注
+         的是"动态定价"这种非警示信息,违反「每视口唯一亮信号=银白」。
+   处置: 把 text-warning / bg-warning 的【装饰用法】中和为银灰面。
+         真正的告警(表单错误/额度不足)在 new-api 里走 --destructive(低饱和红,
+         本层不动),故中和 warning 不损失关键可用性信号。
+         用 [class*=] 属性选择器 + !important 覆盖 app 的 dark:text-* 工具类。
+   --------------------------------------------------------------------- */
+[class*="text-warning"] {
+  color: #c7c7ce !important;
+}
+/* warning 徽章/标签的浅色底 → 中性表面(第二级),边界走发丝线 */
+[class*="bg-warning"] {
+  background-color: #141418 !important;
+  border-color: rgba(237, 237, 242, 0.12) !important;
+}
+/* Badge warning 变体常同时带 border-warning/ring-warning,一并去色相 */
+[data-slot="badge"][class*="warning"],
+[data-slot="badge"] [class*="warning"] {
+  border-color: rgba(237, 237, 242, 0.14) !important;
+}
+
+/* ---------------------------------------------------------------------
+   QA-3 · amber/warning 图标底色兜底(dynamic-pricing-breakdown 等处的
+          size-6 rounded-lg bg-amber-*/text-amber-* 图标章)
+   现象: 展开"动态定价明细"时有 bg-amber-500/20 的小图标块。
+   处置: 图标块底色转中性,图标转银,保持信息可读、去除色相。
+   --------------------------------------------------------------------- */
+[class*="bg-amber"],
+[class*="bg-orange"] {
+  background-color: rgba(237, 237, 242, 0.08) !important;
+}
+[class*="text-orange"] {
+  color: #c7c7ce !important;
+}

@@ -7,6 +7,10 @@
 
 (newapi_proxy) {
   encode zstd gzip
+  import newapi_upstream
+}
+
+(newapi_upstream) {
   reverse_proxy new-api:3000 {
     flush_interval -1
     transport http {
@@ -17,7 +21,51 @@
   }
 }
 
-{$NEWAPI_DOMAIN}, {$NEWAPI_LEGACY_DOMAIN} {
+{$NEWAPI_DOMAIN} {
+  encode zstd gzip
+
+  @theme_root path /theme
+  redir @theme_root /theme/ permanent
+
+  handle_path /theme/* {
+    root * /srv/theme
+    header Cache-Control "public, max-age=86400"
+    file_server
+  }
+
+  @brand_logo path /logo.png
+  handle @brand_logo {
+    root * /srv/theme
+    rewrite * /logo-mark.png
+    header Cache-Control "public, max-age=86400"
+    file_server
+  }
+
+  @docs path /docs /docs/
+  handle @docs {
+    root * /srv/theme
+    rewrite * /docs.html
+    header Cache-Control "no-store"
+    file_server
+  }
+
+  @spa {
+    method GET HEAD
+    not path /api/* /v1* /static/* /assets/* /theme/* /setup* /favicon.ico /pay-*.png /waffo-logo-*.svg
+  }
+  handle @spa {
+    root * /srv/theme
+    rewrite * /index.html
+    header Cache-Control "no-store"
+    file_server
+  }
+
+  handle {
+    import newapi_upstream
+  }
+}
+
+{$NEWAPI_LEGACY_DOMAIN} {
   import newapi_proxy
 }
 

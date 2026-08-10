@@ -19,6 +19,7 @@ services:
       ACME_EMAIL: ${ACME_EMAIL}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - ./theme:/srv/theme:ro,Z
       - ./runtime/caddy-data:/data:Z
       - ./runtime/caddy-config:/config:Z
     depends_on:

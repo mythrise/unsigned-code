@@ -24,3 +24,11 @@ jobs:
       - name: Validate Compose model
         working-directory: deploy/relay
         run: docker compose --env-file .env.example -f compose.yml config --quiet
+      - name: Validate recovered theme
+        run: |
+          node --check deploy/relay/theme/unsigned.js
+          node --check deploy/relay/theme/klein-bottle.js
+          grep -q '<title>unsigned 中转站</title>' deploy/relay/theme/index.html
+          grep -q 'Unsigned Relay Handbook' deploy/relay/theme/docs.html
+          test -s deploy/relay/theme/logo-mark.png
+          test -s deploy/relay/theme/unsigned.css

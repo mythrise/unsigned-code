@@ -1,0 +1,283 @@
+/* =====================================================================
+   unsigned 中转站 · 20-wallet.css —— 钱包/充值/兑换页(路由 /wallet,tag=topup)
+   ---------------------------------------------------------------------
+   注入顺序: 在 00-tokens-base.css 之后拼接(token 与通用组件基线已就绪)。
+   路由作用域: 00-runtime.js 写 body[data-un-route="topup"](钱包=topup 口径,
+   含 /wallet 与 /console/topup 别名),本文件所有规则挂该前缀,不外溢。
+   锚点事实(PAGE-MAP §2.3/§6 + 构建 CSS grep 逐一验证):
+     - 余额统计条 = div.grid.grid-cols-3.divide-x.rounded-lg.border(裸 div 非 card),
+       第一格 .font-mono.tabular-nums 即余额数字;
+     - 兑换区 = #wallet-add-funds > [data-slot=card] 内 card-content 直接子 div,
+       含 input#redemption-code(id 稳定);
+     - 账单历史 = Dialog 体系(billing-history-dialog.tsx:99 用 @/components/dialog
+       → components/dialog.tsx:72 DialogContent → ui/dialog.tsx:71
+       data-slot=dialog-content),内容面 contentClassName 含 sm:max-w-4xl
+       (钱包路由唯一 4xl dialog,作本文件账单专属锚点;玻璃面/overlay 由
+       地基 [data-slot=dialog-content] 规则供给);
+     - AlertDialog([data-slot=alert-dialog-content])= 支付确认
+       (payment-confirm-dialog.tsx:71)与账单内补单确认
+       (billing-history-dialog.tsx:323);地基未覆盖该体系,§5a 镜像配方;
+     - 彩色泄漏: .text-green-600(预设折扣/支付确认)、.text-red-600(账单负数)、
+       IconBadge warning 调(bg-warning/10.text-warning,Gift/Crown 装饰章)。
+   blur 预算(本视口 ≤4): 控制台顶栏(base §6)+ 兑换玻璃面板 + 打开态
+   dialog/alert-dialog(账单/支付确认等,同刻仅一个)= 3,留 1 给 select/popover。
+   亮信号预算: 余额大数字 = 本视口唯一 unglint;页面级把 main 内全部
+   .text-primary 与 default 按钮降级(裁决: 推荐套餐卡在钱包语境同样降级,
+   由 21-subs.css §2/§3 以更高特异性钉死银发丝线 + unsilver,不恢复 unglint;
+   dialog 走 body portal 不在 main 内,CTA 保持 unglint)。
+   禁: 重定义 .un-glass/.un-tagline/.un-edu-badge(地基与其他 part 所有)。
+   ===================================================================== */
+
+/* =====================================================================
+   §1 余额英雄区(WalletStatsCard)
+   ===================================================================== */
+
+/* 三格统计条: 从透明裸 div 提亮到第一级表面(unwell)+ 顶边 specular,
+   层次靠提亮不靠阴影(纪律 §3) */
+body[data-un-route="topup"] .grid.grid-cols-3.divide-x {
+  background-color: var(--card);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.07);
+}
+
+/* 第一格 = 当前余额: 大号银白数字 —— 本视口唯一亮信号(DESIGN-SPEC §5.3)。
+   选择器唯一性: 钱包页仅统计条同时带 grid-cols-3 与 divide-x(账单网格是
+   grid-cols-2/sm:grid-cols-3,活动订阅是 sm:grid-cols-2/xl:grid-cols-3,
+   均无裸 grid-cols-3 token,已核 wallet 全部源文件) */
+body[data-un-route="topup"]
+  .grid.grid-cols-3.divide-x
+  > div:first-child
+  .font-mono.tabular-nums {
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.01em; /* 仅数字/Latin,非中文 tracking */
+  font-weight: 700;
+  color: #ededf2; /* unglint */
+}
+
+/* 第 2/3 格数值退到 unsilver,守每视口一道亮信号 */
+body[data-un-route="topup"]
+  .grid.grid-cols-3.divide-x
+  > div:nth-child(n + 2)
+  .font-mono.tabular-nums {
+  color: #c7c7ce;
+}
+
+/* 描述行源码是 text-muted-foreground/60(合成后 ≈3.4:1,低于次要文字 4.5:1
+   门禁)→ 提回全值 unmuted(≥6.75:1 on unwell) */
+body[data-un-route="topup"]
+  .grid.grid-cols-3.divide-x
+  [class*="text-muted-foreground/60"] {
+  color: var(--muted-foreground);
+}
+
+/* =====================================================================
+   §2 兑换码玻璃面板(RechargeFormCard 兑换分区)
+   ===================================================================== */
+
+/* 分区容器 = card-content 的直接子 div 中包含 #redemption-code 的那个
+   (源码: div.space-y-2.5.border-t.pt-4 > [标题行, grid > input#redemption-code + button, p])。
+   :has() 与地基 §6 预算守卫同一浏览器基线;不支持 :has 的旧浏览器仅失去
+   玻璃面板(平铺降级),功能无损。
+   玻璃配方 = DESIGN-SPEC §2,blur 14px(§5.3 指定,白名单成员) */
+body[data-un-route="topup"]
+  #wallet-add-funds
+  [data-slot="card-content"]
+  > div:has(input#redemption-code) {
+  background: rgba(20, 20, 24, 0.66);
+  -webkit-backdrop-filter: blur(14px) saturate(1);
+  backdrop-filter: blur(14px) saturate(1);
+  border: 1px solid rgba(237, 237, 242, 0.1); /* border 简写同时中和原 border-t */
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+  border-radius: calc(var(--radius) - 2px); /* 12px,卡内嵌层比卡本体收一档 */
+  padding: 0.875rem 1rem 1rem;
+  margin-top: 0.25rem;
+}
+/* backdrop-filter 不可用降级: 不透明第二级表面(镜像地基 §6 降级策略) */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  body[data-un-route="topup"]
+    #wallet-add-funds
+    [data-slot="card-content"]
+    > div:has(input#redemption-code) {
+    background: #17171b;
+  }
+}
+
+/* 兑换分区的 Gift 徽章与订阅卡 Crown 徽章都是 IconBadge warning 调
+   (bg-warning/10 + text-warning = 压饱和 amber)——装饰章非语义警示,
+   在灰阶站上是整页唯一色相,压成银灰。
+   组合选择器唯一命中 IconBadge: StatusBadge 的 text-warning 外层无
+   bg-warning/10(其点是实心 bg-warning 子元素),不受影响 */
+body[data-un-route="topup"]
+  main
+  span[class*="bg-warning/10"][class*="text-warning"] {
+  background-color: rgba(237, 237, 242, 0.08);
+  color: #c7c7ce;
+}
+
+/* "获取兑换码" 外链(p > a[target=_blank]): 银灰 + 组件自带 hover 下划线 */
+body[data-un-route="topup"] #wallet-add-funds a[target="_blank"] {
+  color: #c7c7ce;
+}
+
+/* =====================================================================
+   §3 说明文字层级 / 表单状态灰阶化
+   ===================================================================== */
+
+/* 预设金额选中态源码是 border-foreground(#f2f2ef 满亮描边,会与余额争亮)
+   → 收敛为 0.45 银描边,bg-foreground/5 微亮底保留作选中反馈 */
+body[data-un-route="topup"] [data-slot="button"].border-foreground {
+  border-color: rgba(237, 237, 242, 0.45);
+}
+
+/* 折扣/优惠文案 text-green-600 → 成功语义用银白(纪律 §1);
+   作用域到路由级而非 main,覆盖支付确认 dialog(body portal)内同类 */
+body[data-un-route="topup"] [class*="text-green"] {
+  color: #c7c7ce !important;
+}
+
+/* 账单负数 text-red-600 → 低饱和 destructive 红(语义色保留但压饱和) */
+body[data-un-route="topup"] [class*="text-red-"] {
+  color: var(--destructive) !important;
+}
+
+/* 支付方式/品牌图标(pay-*.png、waffo svg、内联彩色 svg)统一去色,
+   形状仍可辨认,不产生页面唯一例外的色相 */
+body[data-un-route="topup"] #wallet-add-funds [data-slot="button"] img,
+body[data-un-route="topup"] #wallet-add-funds [data-slot="button"] svg {
+  filter: grayscale(1);
+}
+
+/* =====================================================================
+   §4 页面级亮信号降级(DESIGN-SPEC §5.3: 余额数字之外零 unglint)
+   ===================================================================== */
+
+/* main 页流内所有 text-primary(链接/图标/价格)→ unsilver。
+   推荐套餐卡不例外(裁决): 21-subs.css §3 以 (0,5,1) 特异性把套餐价格
+   显式钉死为同值 unsilver——钱包语境无"恢复 unglint"一说;
+   dialog 内容走 body portal,不受 main 前缀影响,保持 unglint CTA */
+body[data-un-route="topup"] main .text-primary {
+  color: #c7c7ce;
+}
+
+/* main 页流内 default(bg-primary)按钮 → secondary 外观;
+   同时清掉地基 §6 给主按钮的金属顶光渐变 */
+body[data-un-route="topup"] main [data-slot="button"].bg-primary {
+  background-color: var(--secondary);
+  background-image: none;
+  color: var(--secondary-foreground);
+}
+body[data-un-route="topup"] main [data-slot="button"].bg-primary:hover {
+  background-color: #2a2a30;
+}
+
+/* =====================================================================
+   §5 账单历史(BillingHistoryDialog,Dialog 体系)+ 钱包 AlertDialog
+   账单历史内容面 = [data-slot=dialog-content].sm:max-w-4xl —— 钱包路由
+   唯一 4xl dialog(购买确认/转账 sm:max-w-md、creem sm:max-w-[425px]、
+   Dialog 默认 sm:max-w-2xl 均不撞),玻璃面/overlay 由地基 dialog 规则
+   供给,此处只做账单专属差异化;锚点限定同时保证不触及 21-subs §8 的
+   购买 dialog 规则。
+   ===================================================================== */
+
+/* —— §5a AlertDialog 体系(支付确认 payment-confirm-dialog.tsx:71、
+   账单内补单确认 billing-history-dialog.tsx:323): 地基只覆盖
+   dialog-content,此处镜像同配方 —— */
+
+/* overlay: 与地基 dialog-overlay 同配方,无 blur 不占预算 */
+body[data-un-route="topup"] [data-slot="alert-dialog-overlay"] {
+  background-color: rgba(10, 10, 11, 0.72);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* 内容面: 玻璃白名单成员(等同 dialog-content,DESIGN-SPEC §2) */
+body[data-un-route="topup"] [data-slot="alert-dialog-content"] {
+  background: rgba(20, 20, 24, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1);
+  backdrop-filter: blur(16px) saturate(1);
+  border: 1px solid rgba(237, 237, 242, 0.1);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+  font-variant-numeric: tabular-nums; /* 支付确认金额等数值等宽 */
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  body[data-un-route="topup"] [data-slot="alert-dialog-content"] {
+    background: #141418;
+  }
+}
+
+/* —— §5b 账单历史差异化(锚点 .sm:max-w-4xl,见本节头注)—— */
+
+/* 历史记录行(rounded-lg border 列表项): 玻璃面上的微抬面 + 发丝线 */
+body[data-un-route="topup"]
+  [data-slot="dialog-content"].sm\:max-w-4xl
+  .rounded-lg.border {
+  background-color: rgba(237, 237, 242, 0.03);
+  border-color: rgba(237, 237, 242, 0.1);
+}
+/* 订单号 code(源码 text-foreground #F2F2EF): 等宽银灰,让位状态徽章 */
+body[data-un-route="topup"] [data-slot="dialog-content"].sm\:max-w-4xl code {
+  color: #c7c7ce;
+}
+/* 金额/页码等数值等宽对齐(21-subs §8 对钱包全部 dialog-content 已给
+   同属性同值,此处限定账单面自足成立,不依赖 21-subs 在场,无叠加冲突) */
+body[data-un-route="topup"] [data-slot="dialog-content"].sm\:max-w-4xl {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================================
+   §6 余额交接条(由 20-wallet-handoff.js 插入,结构:
+   div.un-balance-handoff[data-un-handoff] > span.un-old/.un-arrow/.un-new/.un-delta)
+   动效: 进出场 300ms ease-out(DESIGN-SPEC §6 允许清单 #5)
+   注: 展示的 ~3.5s 内 .un-new 与余额英雄数字同为 unglint —— 同一语义值
+   的瞬时交接,规范认可(§5.3 指定"新值 unglint";§6 允许清单 #5),
+   QA 目检确认不读作两个竞争亮信号即可。
+   ===================================================================== */
+body[data-un-route="topup"] .un-balance-handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5em;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px; /* 字号地板 */
+  line-height: 1.4;
+  color: #c7c7ce;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 300ms ease-out, transform 300ms ease-out;
+  pointer-events: none; /* 纯展示,不截获点击 */
+}
+body[data-un-route="topup"] .un-balance-handoff.un-in {
+  opacity: 1;
+  transform: none;
+}
+body[data-un-route="topup"] .un-balance-handoff .un-old {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+body[data-un-route="topup"] .un-balance-handoff .un-arrow {
+  color: #8e8e96; /* unsteel */
+}
+body[data-un-route="topup"] .un-balance-handoff .un-new {
+  color: #ededf2; /* 交接瞬时高亮,3.5s 后随条退场(DESIGN-SPEC §5.3) */
+  font-weight: 600;
+}
+body[data-un-route="topup"] .un-balance-handoff .un-delta {
+  color: #c7c7ce;
+}
+
+/* =====================================================================
+   §7 reduced-motion: 本文件新增过渡全部即时,交接条以终态出现
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body[data-un-route="topup"] .un-balance-handoff {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,510 @@
+/* =====================================================================
+   unsigned 中转站 · 00-tokens-base.css —— 主题地基(token + 全局基线 + 通用组件)
+   ---------------------------------------------------------------------
+   注入位置: 必须在 /static/css/index.356d257af7.css 之后(同特异性靠源顺序取胜)。
+   事实来源: ground-truth/new-api-src/web/default/src/styles/theme.css(96-239 行
+   变量清单)、theme-presets.css(语义表面桥 + 轴规则)、index.356d257af7.css(构建
+   产物选择器逐一 grep 验证)。灰阶纪律与数值出自 build/DESIGN-SPEC.md §1。
+
+   级联策略(为什么 token 要写两份、body 层为什么逐条 !important):
+   1) theme.css 的 :root / .dark 声明在 <html> 作用域 —— 用「:root, :root.dark」
+      同值双写覆盖(我们的文件在其后,同特异性后来者胜;:root.dark 为 (0,2,0)
+      还高于 .dark 的 (0,1,0),双保险)。浅色=深色同值 ⇒ 深色唯一,.dark 被
+      瞬时移除也不露白底。
+   2) theme-presets.css 的 preset 块与「语义表面桥」声明在 <body> 元素上——
+      body 作用域的自定义属性对 body 内所有内容覆盖 html 作用域同名属性,与
+      特异性无关;且深色语义桥选择器特异性高达 (0,5,0),任何普通声明的特异性
+      叠加(如 body[data-theme-preset][data-theme-preset] 仅 (0,2,1))都压不过。
+      唯一稳赢方案: body 层每条自定义属性声明带 !important —— 作者 !important
+      声明在级联中直接压过任意特异性的普通声明(含内联 style 的普通声明)。
+      这与 00-runtime.js 的属性剥离构成双主机制,二者独立成立。
+   3) --accent / --sidebar-accent / --table-* 在源码是 color-mix(var(--primary)…)
+      计算值 —— 若只改 --primary 会派生出发白的混色,必须逐个显式钉死。
+   ===================================================================== */
+
+/* =====================================================================
+   §1 Token —— 第一份: html 层(:root 与 :root.dark 同值双写,无需 !important)
+   变量名与 theme.css :root/.dark 逐一对应(见文件尾自查清单)
+   ===================================================================== */
+:root,
+:root.dark {
+  color-scheme: dark;
+
+  /* 几何 */
+  --radius: 0.875rem; /* 14px,液态玻璃圆角带 12-16px 中点;radius-sm/md/lg/xl 由 theme.css 倍数派生 */
+
+  /* 字体(零外部字体,系统栈;--font-serif 同 sans = 字体唯一,serif 轴失效) */
+  --font-sans: -apple-system, "SF Pro Display", "Avenir Next", "PingFang SC",
+    "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-serif: -apple-system, "SF Pro Display", "Avenir Next", "PingFang SC",
+    "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-body: var(--font-sans);
+  --font-mono: Menlo, ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", monospace;
+
+  /* 基础面与文字(unblack 场 → unwell → unsurface 提亮分层) */
+  --background: #0a0a0b;            /* unblack */
+  --foreground: #f2f2ef;            /* unink, 17.64:1 */
+  --card: #111114;                  /* unwell */
+  --card-foreground: #f2f2ef;
+  --popover: #141418;               /* unsurface */
+  --popover-foreground: #f2f2ef;
+
+  /* 交互色 —— unglint 是全站唯一亮信号 */
+  --primary: #ededf2;               /* unglint */
+  --primary-foreground: #0a0a0b;    /* 16.96:1 */
+  --secondary: #232328;             /* unghost */
+  --secondary-foreground: #c7c7ce;  /* unsilver, 9.30:1 */
+  --muted: #1e1e23;
+  --muted-foreground: #9a9aa2;      /* unmuted, ≥6.5:1 全表面 */
+  --accent: #232328;                /* 源码为 color-mix 派生,显式钉死 */
+  --accent-foreground: #f2f2ef;
+  --border: rgba(237, 237, 242, 0.14); /* ≈unrule 发丝线 */
+  --input: rgba(237, 237, 242, 0.18);  /* 输入描边略亮 */
+  --ring: #c7c7ce;                  /* focus 银环(组件按 ring-ring/50 半透明用) */
+
+  /* 语义色(成功=银白非绿;destructive 保留低饱和红防误操作) */
+  --destructive: #e5717a;
+  --destructive-foreground: #f2f2ef;
+  --success: #c7c7ce;
+  --success-foreground: #0a0a0b;
+  --warning: #d9a05b;
+  --warning-foreground: #0a0a0b;
+  --info: #c7c7ce;
+  --info-foreground: #0a0a0b;
+  --neutral: #9a9aa2;
+  --neutral-foreground: #0a0a0b;
+
+  /* 图表灰阶坡道 */
+  --chart-1: #ededf2;
+  --chart-2: #c7c7ce;
+  --chart-3: #9a9aa2;
+  --chart-4: #6b6b73;
+  --chart-5: #45454c;
+  --overview-accent-1: #ededf2;
+  --overview-accent-2: #c7c7ce;
+  --overview-accent-3: #9a9aa2;
+
+  /* 侧边栏(body 有 has-[div[data-variant=inset]]:bg-sidebar,控制台 body
+     背景走 --sidebar —— 必须与 --background 同场,否则外框漏色) */
+  --sidebar: #0a0a0b;
+  --sidebar-foreground: #f2f2ef;
+  --sidebar-primary: #ededf2;
+  --sidebar-primary-foreground: #0a0a0b;
+  --sidebar-accent: #1e1e23;        /* 源码 color-mix 派生,钉死 */
+  --sidebar-accent-foreground: #f2f2ef;
+  --sidebar-border: rgba(237, 237, 242, 0.1);
+  --sidebar-ring: #c7c7ce;
+
+  /* 骨架屏与表格(源码 color-mix 派生,钉死) */
+  --skeleton-base: #1a1a1e;
+  --skeleton-highlight: #232328;
+  --table-row: #0a0a0b;
+  --table-header: #111114;
+  --table-header-hover: #16161a;
+  --table-disabled: #101013;
+  --table-disabled-hover: #141418;
+  --table-disabled-border: rgba(237, 237, 242, 0.1);
+}
+
+/* =====================================================================
+   §2 Token —— 第二份: body 层,逐条 !important(压过 (0,5,0) 语义表面桥、
+   全部 preset 块与 [data-theme-radius/scale/font] 轴规则,一条不漏)
+   ===================================================================== */
+body {
+  --radius: 0.875rem !important;
+  --font-sans: -apple-system, "SF Pro Display", "Avenir Next", "PingFang SC",
+    "Segoe UI", "Microsoft YaHei", sans-serif !important;
+  --font-serif: -apple-system, "SF Pro Display", "Avenir Next", "PingFang SC",
+    "Segoe UI", "Microsoft YaHei", sans-serif !important;
+  --font-body: var(--font-sans) !important;
+  --font-mono: Menlo, ui-monospace, SFMono-Regular, "SF Mono", Consolas,
+    "Liberation Mono", monospace !important;
+  --background: #0a0a0b !important;
+  --foreground: #f2f2ef !important;
+  --card: #111114 !important;
+  --card-foreground: #f2f2ef !important;
+  --popover: #141418 !important;
+  --popover-foreground: #f2f2ef !important;
+  --primary: #ededf2 !important;
+  --primary-foreground: #0a0a0b !important;
+  --secondary: #232328 !important;
+  --secondary-foreground: #c7c7ce !important;
+  --muted: #1e1e23 !important;
+  --muted-foreground: #9a9aa2 !important;
+  --accent: #232328 !important;
+  --accent-foreground: #f2f2ef !important;
+  --border: rgba(237, 237, 242, 0.14) !important;
+  --input: rgba(237, 237, 242, 0.18) !important;
+  --ring: #c7c7ce !important;
+  --destructive: #e5717a !important;
+  --destructive-foreground: #f2f2ef !important;
+  --success: #c7c7ce !important;
+  --success-foreground: #0a0a0b !important;
+  --warning: #d9a05b !important;
+  --warning-foreground: #0a0a0b !important;
+  --info: #c7c7ce !important;
+  --info-foreground: #0a0a0b !important;
+  --neutral: #9a9aa2 !important;
+  --neutral-foreground: #0a0a0b !important;
+  --chart-1: #ededf2 !important;
+  --chart-2: #c7c7ce !important;
+  --chart-3: #9a9aa2 !important;
+  --chart-4: #6b6b73 !important;
+  --chart-5: #45454c !important;
+  --overview-accent-1: #ededf2 !important;
+  --overview-accent-2: #c7c7ce !important;
+  --overview-accent-3: #9a9aa2 !important;
+  --sidebar: #0a0a0b !important;
+  --sidebar-foreground: #f2f2ef !important;
+  --sidebar-primary: #ededf2 !important;
+  --sidebar-primary-foreground: #0a0a0b !important;
+  --sidebar-accent: #1e1e23 !important;
+  --sidebar-accent-foreground: #f2f2ef !important;
+  --sidebar-border: rgba(237, 237, 242, 0.1) !important;
+  --sidebar-ring: #c7c7ce !important;
+  --skeleton-base: #1a1a1e !important;
+  --skeleton-highlight: #232328 !important;
+  --table-row: #0a0a0b !important;
+  --table-header: #111114 !important;
+  --table-header-hover: #16161a !important;
+  --table-disabled: #101013 !important;
+  --table-disabled-hover: #141418 !important;
+  --table-disabled-border: rgba(237, 237, 242, 0.1) !important;
+}
+
+/* =====================================================================
+   §3 全局基线: 背景场 / 选区 / 滚动条 / focus 银环
+   ===================================================================== */
+html {
+  background-color: var(--background);
+}
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+::selection {
+  background-color: rgba(237, 237, 242, 0.22);
+  color: #f2f2ef;
+}
+
+/* WebKit 滚动条(Firefox 走 index.css 的 scrollbar-color: var(--border),
+   token 覆盖后自动灰阶,无需另写) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #232328; /* unghost */
+  border-radius: 8px;
+  border: 2px solid #0a0a0b; /* 造出与轨道的呼吸间隙 */
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #3a3a41; /* unrule */
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* focus-visible 银环兜底 —— :where() 零特异性,组件自带的
+   focus-visible:ring(box-shadow 银环)与 outline-none 均可正常覆盖它 */
+:where(a, button, [role="button"], input, select, textarea, summary,
+    [tabindex]):focus-visible {
+  outline: 2px solid rgba(199, 199, 206, 0.7);
+  outline-offset: 2px;
+}
+
+/* =====================================================================
+   §4 工具类(发丝线 / 液态玻璃)—— 供 runtime 与页面级 parts 复用
+   ===================================================================== */
+.un-hairline {
+  border: 1px solid var(--border);
+}
+.un-hairline-top {
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+}
+/* 液态玻璃标准配方(DESIGN-SPEC §2);每视口 backdrop-filter ≤4 由使用方守约 */
+.un-glass {
+  background: rgba(20, 20, 24, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1);
+  backdrop-filter: blur(16px) saturate(1);
+  border: 1px solid rgba(237, 237, 242, 0.1);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+  border-radius: var(--radius);
+}
+
+/* =====================================================================
+   §5 星光层与认证页承托(canvas 由 00-runtime.js 创建并控制显隐)
+   ===================================================================== */
+#un-stars {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+/* 星空只透出于认证族路由: #root 抬到 z1,认证页根透明。
+   sonner(z 极大)与 dialog portal(z≈50)仍稳定盖过 z-index:1 */
+html.un-route-auth #root {
+  position: relative;
+  z-index: 1;
+}
+html.un-route-auth div.relative.grid.h-svh {
+  background: transparent;
+}
+
+/* =====================================================================
+   §6 通用组件覆盖(90% 换肤已由 §1/§2 变量完成,以下仅变量之外的点)
+   ===================================================================== */
+
+/* —— 按钮 —— */
+/* 主按钮顶边高光(金属感): 用 background-image 而非 box-shadow,
+   避免覆盖 Tailwind ring 合成的 box-shadow(否则 focus 银环会被吃掉) */
+[data-slot="button"].bg-primary {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.28) 0,
+    rgba(255, 255, 255, 0) 2px
+  );
+}
+
+/* —— 输入框(textarea / select-trigger 同规则)—— */
+/* html.dark 前缀 (0,2,1) 压过 .dark\:bg-input\/30:is(.dark *) 的 (0,2,0);
+   html 前缀版本兜底 .dark 瞬时缺失的帧 */
+html [data-slot="input"],
+html.dark [data-slot="input"],
+html [data-slot="textarea"],
+html.dark [data-slot="textarea"] {
+  background-color: rgba(17, 17, 20, 0.8);
+}
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] {
+  transition: box-shadow 0.15s ease-out, border-color 0.15s ease-out;
+}
+[data-slot="input"] {
+  font-size: max(0.875rem, 12px); /* 字号地板 12px,防移动端缩放 */
+}
+
+/* —— 卡片 —— */
+/* 用 box-shadow 同时表达: 1px 发丝线(替代 ring-foreground/10)+ 顶边 specular。
+   禁 hover 抬升(translateY + drop-shadow 违反纪律),hover 只提亮发丝线 */
+[data-slot="card"] {
+  background-color: var(--card);
+  box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.1),
+    inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="card"]:not([data-card-hover="false"]) {
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+  }
+}
+/* 覆盖 index.css 641px+ 的 hover 浮起(含 .dark 版 (0,4,0),需同特异性压制) */
+@media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+  [data-slot="card"]:not([data-card-hover="false"]):hover,
+  .dark [data-slot="card"]:not([data-card-hover="false"]):hover {
+    transform: none;
+    box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.2),
+      inset 0 1px 0 rgba(237, 237, 242, 0.06);
+  }
+}
+[data-slot="card-title"] {
+  color: var(--foreground);
+}
+[data-slot="card-description"] {
+  color: var(--muted-foreground);
+}
+
+/* —— 表格 —— */
+[data-slot="table-head"] {
+  color: var(--muted-foreground);
+}
+/* 行级 stagger 进场动画不在动效允许清单(DESIGN-SPEC §6),关闭 */
+[data-slot="table"] tbody tr {
+  animation: none;
+}
+
+/* —— Badge(无 data-slot,锚点 = cva 标记类 .group/badge;QA 须实测 DOM)—— */
+/* 默认变体降级 unghost 底 + unsilver 字,守每视口 ≤1 亮信号预算 */
+.group\/badge.bg-primary {
+  background-color: var(--secondary);
+  background-image: none;
+  color: var(--secondary-foreground);
+}
+
+/* —— Tabs —— */
+[data-slot="tabs-list"] {
+  background-color: #111114;
+}
+/* 活动 Tab: Base UI 裸属性约定 → 真实属性是 data-active(空串),
+   同时兼容 Radix 风格 data-state=active(镜像构建产物编译变体
+   `:where([data-state=active],[data-active]:not([data-active=false]))`)。
+   :is() 取最高实参特异性(0,3,0),稳压 app 自带 data-active:bg-background
+   的 .class:where(...) (0,1,0),避免活动 Tab 被压成 #0a0a0b 凹陷 */
+[data-slot="tabs-trigger"]:is(
+    [data-state="active"],
+    [data-active]:not([data-active="false"])
+  ) {
+  background-color: #232328;
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08);
+}
+
+/* —— Dialog / Sheet / Popover / Dropdown / Select(浮层玻璃白名单)—— */
+[data-slot="dialog-overlay"] {
+  background-color: rgba(10, 10, 11, 0.72);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none; /* 遮罩不占 blur 预算 */
+}
+[data-slot="dialog-content"] {
+  background: rgba(20, 20, 24, 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(1);
+  backdrop-filter: blur(16px) saturate(1);
+  border: 1px solid rgba(237, 237, 242, 0.1);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.08); /* 替代 shadow-lg */
+}
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"] {
+  background: rgba(20, 20, 24, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1);
+  backdrop-filter: blur(14px) saturate(1);
+  border: 1px solid rgba(237, 237, 242, 0.1);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+/* 预算守卫: dialog 打开期间,其上层二级菜单取消 blur(不透明面),
+   防单视口 backdrop-filter 元素 >4 */
+html:has([data-slot="dialog-content"]) [data-slot="popover-content"],
+html:has([data-slot="dialog-content"]) [data-slot="dropdown-menu-content"],
+html:has([data-slot="dialog-content"]) [data-slot="select-content"] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #141418;
+}
+/* Sheet/Drawer(config drawer 等): 不透明第二级表面,不进玻璃白名单 */
+[data-slot="sheet-content"] {
+  background-color: #141418;
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+/* backdrop-filter 不可用时的降级: 全部回落不透明 unsurface */
+@supports not ((backdrop-filter: blur(1px)) or
+    (-webkit-backdrop-filter: blur(1px))) {
+  .un-glass,
+  [data-slot="dialog-content"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"] {
+    background: #141418;
+  }
+}
+
+/* —— Toast(sonner)—— */
+/* Toaster 内联 style 引用 var(--popover) 等 → token 已自动换肤;
+   richColors 的彩色 success/error 用 sonner 自有变量 API 压成银白/低饱和红 */
+[data-sonner-toaster],
+[data-sonner-toaster] [data-sonner-toast] {
+  --normal-bg: var(--popover) !important;
+  --normal-border: var(--border) !important;
+  --normal-text: var(--popover-foreground) !important;
+  --success-bg: #141418 !important;
+  --success-border: rgba(199, 199, 206, 0.35) !important;
+  --success-text: #c7c7ce !important;
+  --error-bg: #141418 !important;
+  --error-border: rgba(229, 113, 122, 0.4) !important;
+  --error-text: #e5717a !important;
+  --warning-bg: #141418 !important;
+  --warning-border: rgba(217, 160, 91, 0.4) !important;
+  --warning-text: #d9a05b !important;
+  --info-bg: #141418 !important;
+  --info-border: rgba(199, 199, 206, 0.35) !important;
+  --info-text: #c7c7ce !important;
+}
+/* 直接色兜底(sonner 版本差异防线) */
+[data-sonner-toast][data-type="success"] {
+  background: #141418 !important;
+  color: #c7c7ce !important;
+  border-color: rgba(199, 199, 206, 0.35) !important;
+}
+[data-sonner-toast][data-type="error"] {
+  background: #141418 !important;
+  color: #e5717a !important;
+  border-color: rgba(229, 113, 122, 0.4) !important;
+}
+
+/* —— 侧边栏 / 导航 —— */
+/* 活动项: unsurface 抬面 + 左缘 2px unglint 竖线(导航态指示,非面积信号,
+   不占亮信号预算)。注: 该 box-shadow 覆盖会吃掉此元素上 ring 型 focus 环,
+   §3 的 :where outline 兜底仍生效。
+   锚点用源码 useRender 的 slot 值 data-slot="sidebar-menu-button";
+   Base UI 布尔 state 渲染为裸属性空串 → data-active(非 "true"),
+   守卫 :not([data-active="false"]) 镜像 app 编译变体 */
+[data-slot="sidebar-menu-button"][data-active]:not([data-active="false"]) {
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+  box-shadow: inset 2px 0 0 #ededf2;
+}
+/* inset 变体主内容面: 用 1px 发丝线替代 shadow-sm(禁 drop-shadow 纪律) */
+main[data-slot="sidebar-inset"] {
+  box-shadow: 0 0 0 1px var(--border);
+}
+/* 控制台顶栏(源码 bg-transparent sticky): 玻璃白名单成员(计入 ≤4) */
+[data-slot="sidebar-wrapper"] header.sticky.top-0 {
+  background: rgba(10, 10, 11, 0.85);
+  -webkit-backdrop-filter: blur(14px) saturate(1);
+  backdrop-filter: blur(14px) saturate(1);
+  border-bottom: 1px solid var(--border);
+}
+
+/* =====================================================================
+   §7 彩色泄漏全局闸 + 主题入口隐藏
+   ===================================================================== */
+/* 公共页 amber/yellow 径向 Glow —— 全站最大彩色泄漏源,直接隐藏 */
+[data-slot="glow"] {
+  display: none !important;
+}
+/* 定价页等处的 text-amber-* 价格高亮 → 统一压成 unsilver
+   (真正的警示色走 --warning 变量,不用 amber 工具类,不受此闸影响) */
+[class*="text-amber"] {
+  color: #c7c7ce !important;
+}
+/* 主题切换入口: ConfigDrawer 触发按钮(aria-describedby 为源码硬编码 id) */
+button[aria-describedby="config-drawer-description"] {
+  display: none !important;
+}
+/* 公共页 ThemeSwitch(lucide 图标类锚点;QA 须在真实 DOM 复核一次) */
+header button:has(svg.lucide-sun),
+header button:has(svg.lucide-moon) {
+  display: none !important;
+}
+
+/* =====================================================================
+   §8 reduced-motion: 本文件新增的过渡全部即时(app 自带动效由其
+   prefers-reduced-motion 块处理;星空静止由 00-runtime.js 负责)
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .un-glass,
+  [data-slot="card"],
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"] {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   自查清单(与 theme.css :root/.dark 变量逐一对照,一条不漏):
+   radius app-header-height(不动) font-body background foreground card
+   card-foreground popover popover-foreground primary primary-foreground
+   secondary secondary-foreground muted muted-foreground accent
+   accent-foreground destructive destructive-foreground success
+   success-foreground warning warning-foreground info info-foreground
+   neutral neutral-foreground border input ring chart-1..5
+   overview-accent-1..3 sidebar sidebar-foreground sidebar-primary
+   sidebar-primary-foreground sidebar-accent sidebar-accent-foreground
+   sidebar-border sidebar-ring skeleton-base skeleton-highlight table-row
+   table-header table-header-hover table-disabled table-disabled-hover
+   table-disabled-border + font-sans/serif/body/mono(prod 实际消费者)
+   -------------------------------------------------------------------- */

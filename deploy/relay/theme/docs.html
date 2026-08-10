@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <meta name="theme-color" content="#060607" />
+  <link rel="icon" type="image/png" href="/theme/logo-mark.png" />
+  <title>unsigned 中转站 · 文档</title>
+  <meta name="description" content="unsigned 中转站 新手使用指南 v1.0 — Codex CLI、config.toml、插件与客户端的完整配置手册。" />
+  <script>(function(){try{document.documentElement.classList.add('js');}catch(e){}})();</script>
+  <style>
+  /* =====================================================================
+     unsigned 中转站 · docs.html —— 自包含暗黑技术文档
+     月之暗面高级黑 + xAI/Grok 极简黑;纯黑场、灰阶银黑、无色相
+     无 CSS 外链导入 / 无外部 http 资源;字体系统栈;所有资产 /theme 本地或内联
+     ===================================================================== */
+  :root {
+    --un-void: #060607;
+    --un-surface: #131316;
+    --un-code: #0c0c0e;
+    --un-hair: rgba(255, 255, 255, 0.075);
+    --un-hair-2: rgba(255, 255, 255, 0.12);
+    --un-ink: #f5f5f3;
+    --un-silver: #c9c9d0;
+    --un-muted: #8a8a93;
+    --un-faint: #5c5c64;
+    --un-glint: #ffffff;
+    --un-destructive: #e5717a;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --font-sans: -apple-system, "SF Pro Display", "Avenir Next", "PingFang SC",
+      "Segoe UI", "Microsoft YaHei", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", Menlo, ui-monospace, monospace;
+    --maxw: 748px;
+    --header-h: 60px;
+  }
+
+  * { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--un-void);
+    color: var(--un-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.75;
+    letter-spacing: 0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 日食式微光 —— 顶部一道弱冷光晕 + 极细月冕环 */
+  body::before {
+    content: "";
+    position: fixed;
+    top: -46vh;
+    left: 50%;
+    width: 140vw;
+    height: 92vh;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 42% 56% at 50% 100%,
+        rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 68%),
+      radial-gradient(circle at 50% 100%,
+        rgba(255, 255, 255, 0) 25.4%,
+        rgba(255, 255, 255, 0.09) 25.9%,
+        rgba(255, 255, 255, 0) 27.6%);
+    opacity: 0.85;
+  }
+
+  ::selection { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* ============================ 顶栏 ============================ */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 clamp(18px, 4vw, 40px);
+    background: rgba(6, 6, 7, 0.66);
+    -webkit-backdrop-filter: blur(18px) saturate(1.1);
+    backdrop-filter: blur(18px) saturate(1.1);
+    border-bottom: 1px solid var(--un-hair);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .topbar { background: #0a0a0c; }
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand img {
+    width: 26px; height: 26px; display: block;
+    border-radius: 7px;
+    filter: saturate(0) brightness(1.06);
+  }
+  .brand .b-title {
+    font-size: 14px;
+    font-weight: 420;
+    letter-spacing: 0.02em;
+    color: var(--un-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand .b-title .dot { color: var(--un-faint); margin: 0 7px; }
+  .brand .b-title .doc-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--un-silver);
+    padding: 7px 14px;
+    border: 1px solid var(--un-hair);
+    border-radius: 999px;
+    transition: color .4s var(--ease), border-color .4s var(--ease), background .4s var(--ease);
+    white-space: nowrap;
+  }
+  .back-link:hover { color: var(--un-glint); border-color: var(--un-hair-2); background: rgba(255, 255, 255, 0.03); }
+  .back-link .arw { transition: transform .5s var(--ease); }
+  .back-link:hover .arw { transform: translateX(-3px); }
+
+  /* 阅读进度 */
+  .progress {
+    position: fixed;
+    top: var(--header-h);
+    left: 0; right: 0;
+    height: 1px;
+    z-index: 49;
+    background: transparent;
+    pointer-events: none;
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, rgba(201,201,208,0), var(--un-silver) 60%, var(--un-glint));
+    will-change: transform;
+  }
+
+  /* ============================ 布局 ============================ */
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 clamp(18px, 4vw, 44px);
+    display: grid;
+    /* klein 列固定 300px 保证不被读栏挤没;读栏在 420-748 间弹性(codex/QA 修) */
+    grid-template-columns: 220px minmax(420px, var(--maxw)) 300px;
+    grid-template-areas: "toc main klein";
+    column-gap: clamp(28px, 3vw, 56px);
+    align-items: start;
+  }
+
+  /* ============================ TOC ============================ */
+  .toc {
+    grid-area: toc;
+    position: sticky;
+    top: var(--header-h);
+    max-height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+    padding: 42px 4px 60px 0;
+    scrollbar-width: thin;
+  }
+  .toc::-webkit-scrollbar { width: 6px; }
+  .toc::-webkit-scrollbar-thumb { background: var(--un-hair); border-radius: 6px; }
+  .toc > summary { display: none; }
+  .toc-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    margin: 0 0 18px 12px;
+  }
+  .toc-list { list-style: none; margin: 0; padding: 0; }
+  .toc-list li { margin: 0; }
+  .toc-list a {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 6px 12px;
+    border-left: 1px solid var(--un-hair);
+    color: var(--un-muted);
+    font-size: 13.5px;
+    line-height: 1.4;
+    transition: color .35s var(--ease), border-color .35s var(--ease);
+  }
+  .toc-list a .num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--un-faint);
+    flex: none;
+    transition: color .35s var(--ease);
+  }
+  .toc-list a:hover { color: var(--un-silver); border-left-color: var(--un-hair-2); }
+  .toc-list a.active {
+    color: var(--un-ink);
+    border-left-color: var(--un-glint);
+  }
+  .toc-list a.active .num { color: var(--un-silver); }
+
+  /* ============================ 正文 ============================ */
+  .main { grid-area: main; padding: 40px 0 120px; min-width: 0; }
+
+  .doc-hero { padding: 26px 0 20px; }
+  .doc-hero .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    margin: 0 0 22px;
+  }
+  .doc-hero h1 {
+    font-weight: 250;
+    font-size: clamp(2.6rem, 7vw, 4.1rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    margin: 0 0 26px;
+    color: var(--un-ink);
+  }
+  .doc-hero h1 b { font-weight: 500; }
+  .epigraph {
+    border-left: 1px solid var(--un-hair-2);
+    padding: 2px 0 2px 20px;
+    margin: 0 0 22px;
+  }
+  .epigraph p {
+    margin: 0;
+    color: var(--un-silver);
+    font-size: 1.02rem;
+    line-height: 1.6;
+    font-style: italic;
+    letter-spacing: 0.01em;
+  }
+  .epigraph .sig {
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    margin-top: 12px;
+  }
+  .doc-hero .lede { color: var(--un-silver); font-size: 1.06rem; max-width: 42em; }
+  .hero-rule { height: 1px; background: var(--un-hair); margin: 44px 0 8px; border: 0; }
+
+  /* 章节 */
+  section[id] { scroll-margin-top: 84px; padding: 46px 0; }
+  section[id] + section[id] { border-top: 1px solid var(--un-hair); }
+
+  .reveal { opacity: 1; }
+  html.js .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity .8s var(--ease), transform .8s var(--ease);
+  }
+  html.js .reveal.in { opacity: 1; transform: none; }
+
+  .sec-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sec-eyebrow::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--un-hair), transparent);
+  }
+  h2.sec-title {
+    font-weight: 280;
+    font-size: clamp(1.8rem, 4.4vw, 2.55rem);
+    line-height: 1.1;
+    letter-spacing: -0.022em;
+    margin: 0 0 8px;
+    color: var(--un-ink);
+  }
+  h3.sub {
+    font-weight: 460;
+    font-size: 1.24rem;
+    letter-spacing: -0.01em;
+    color: var(--un-ink);
+    margin: 44px 0 14px;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  h3.sub .n {
+    font-family: var(--font-mono);
+    font-size: 0.86rem;
+    font-weight: 400;
+    color: var(--un-faint);
+    letter-spacing: 0.02em;
+    flex: none;
+  }
+  h4.subsub {
+    font-weight: 500;
+    font-size: 1rem;
+    color: var(--un-silver);
+    margin: 30px 0 10px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.01em;
+  }
+
+  .main p { color: var(--un-silver); margin: 0 0 18px; }
+  .main p.note { color: var(--un-muted); font-size: 0.94rem; }
+  .lead { color: var(--un-ink) !important; font-size: 1.08rem; }
+
+  .main ul, .main ol { color: var(--un-silver); margin: 0 0 20px; padding-left: 0; list-style: none; }
+  .main ul li, .main ol li { position: relative; padding-left: 26px; margin: 0 0 10px; }
+  .main ul li::before {
+    content: "";
+    position: absolute;
+    left: 4px; top: 0.72em;
+    width: 6px; height: 1px;
+    background: var(--un-faint);
+  }
+  .main ol { counter-reset: step; }
+  .main ol li { counter-increment: step; }
+  .main ol li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0.05em;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--un-muted);
+    border: 1px solid var(--un-hair);
+    width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    line-height: 1;
+  }
+  .main ol li { padding-left: 30px; }
+
+  /* 行内代码与技术标签 */
+  code.ic {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    color: var(--un-ink);
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid var(--un-hair);
+    padding: 0.1em 0.44em;
+    border-radius: 5px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  strong { color: var(--un-ink); font-weight: 560; }
+
+  /* ============================ 代码块 ============================ */
+  .code {
+    position: relative;
+    margin: 0 0 24px;
+    border: 1px solid var(--un-hair);
+    border-radius: 12px;
+    background: var(--un-code);
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px 9px 16px;
+    border-bottom: 1px solid var(--un-hair);
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .code-lang {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+  }
+  .copy {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--un-silver);
+    background: transparent;
+    border: 1px solid var(--un-hair);
+    border-radius: 7px;
+    padding: 5px 11px;
+    cursor: pointer;
+    transition: color .3s var(--ease), border-color .3s var(--ease), background .3s var(--ease);
+  }
+  .copy:hover { color: var(--un-glint); border-color: var(--un-hair-2); background: rgba(255, 255, 255, 0.04); }
+  .copy.done { color: var(--un-glint); border-color: var(--un-hair-2); }
+  .code pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .code pre::-webkit-scrollbar { height: 7px; }
+  .code pre::-webkit-scrollbar-thumb { background: var(--un-hair); border-radius: 6px; }
+  .code code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--un-silver);
+    white-space: pre;
+    display: block;
+    letter-spacing: 0.005em;
+  }
+  .code.mini pre { padding: 13px 18px; }
+
+  /* ============================ Callout ============================ */
+  .callout {
+    position: relative;
+    margin: 0 0 24px;
+    padding: 16px 20px 16px 22px;
+    border: 1px solid var(--un-hair);
+    border-left: 1px solid var(--un-hair-2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.018);
+  }
+  .callout::before {
+    content: "";
+    position: absolute;
+    left: -1px; top: 14px; bottom: 14px;
+    width: 1px;
+    background: linear-gradient(180deg, transparent, var(--un-silver), transparent);
+  }
+  .callout .c-title {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    margin: 0 0 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .callout p { margin: 0; color: var(--un-silver); font-size: 0.95rem; }
+  .callout p + p { margin-top: 8px; }
+  .callout.warn { border-left-color: var(--un-destructive); }
+  .callout.warn::before { background: linear-gradient(180deg, transparent, var(--un-destructive), transparent); }
+  .callout.warn .c-title { color: var(--un-destructive); }
+
+  /* ============================ 表格 ============================ */
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; border: 1px solid var(--un-hair); border-radius: 12px; scrollbar-width: thin; }
+  .table-wrap::-webkit-scrollbar { height: 7px; }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--un-hair); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; min-width: 460px; font-size: 0.9rem; }
+  thead th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    font-weight: 400;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--un-hair);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 12px 16px;
+    color: var(--un-silver);
+    border-bottom: 1px solid var(--un-hair);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody td:first-child { color: var(--un-ink); }
+  table code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    color: var(--un-ink);
+    letter-spacing: 0.01em;
+  }
+
+  /* ============================ 图注/真实截图 ============================ */
+  figure.fig { margin: 0 0 24px; }
+  .fig-img {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--un-hair);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px -34px rgba(0,0,0,0.9), inset 0 1px 0 0 rgba(255,255,255,0.05);
+    background: #0d0d0f;
+  }
+  figure.fig figcaption {
+    margin-top: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--un-muted);
+  }
+
+  /* ============================ FAQ 手风琴 ============================ */
+  .faq { margin: 8px 0 0; }
+  details.qa {
+    border-top: 1px solid var(--un-hair);
+    padding: 4px 0;
+  }
+  details.qa:last-of-type { border-bottom: 1px solid var(--un-hair); }
+  details.qa > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 40px 18px 4px;
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    color: var(--un-ink);
+    font-size: 1.02rem;
+    font-weight: 420;
+    transition: color .3s var(--ease);
+  }
+  details.qa > summary::-webkit-details-marker { display: none; }
+  details.qa > summary:hover { color: var(--un-glint); }
+  details.qa > summary .qn {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--un-faint);
+    flex: none;
+  }
+  details.qa > summary::after {
+    content: "";
+    position: absolute;
+    right: 8px; top: 50%;
+    width: 9px; height: 9px;
+    border-right: 1px solid var(--un-muted);
+    border-bottom: 1px solid var(--un-muted);
+    transform: translateY(-70%) rotate(45deg);
+    transition: transform .4s var(--ease), border-color .3s var(--ease);
+  }
+  details.qa[open] > summary::after { transform: translateY(-30%) rotate(-135deg); border-color: var(--un-silver); }
+  .qa-body { padding: 0 4px 22px 34px; }
+  .qa-body p { margin: 0 0 12px; color: var(--un-silver); font-size: 0.96rem; }
+  .qa-body ul, .qa-body ol { margin-bottom: 12px; }
+
+  /* ============================ 克莱因瓶 ============================ */
+  .klein-wrap {
+    grid-area: klein;
+    position: sticky;
+    top: calc(var(--header-h) + 36px);
+    padding: 46px 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .klein-stage {
+    position: relative;
+    width: 300px;
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    perspective: 900px;
+  }
+  #un-klein {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  #un-klein:active { cursor: grabbing; }
+  /* 默认安全态: 旋转 logo 回退默认可见(半透明画布叠于其上,零 JS / CSP 拦截 / load 未触发
+     也始终有一只旋转克莱因瓶);仅当 WebGL 首帧成功绘制并置 data-un-klein="ready" 后隐藏回退。
+     反过来 context lost 时 JS 移除 ready,回退会自动重现。 */
+  .klein-fallback {
+    display: block;
+    position: absolute;
+    inset: 12%;
+    width: 76%;
+    height: 76%;
+    object-fit: contain;
+    border-radius: 18%;
+    filter: saturate(0) brightness(1.02) drop-shadow(0 8px 40px rgba(255,255,255,0.06));
+    transform-style: preserve-3d;
+    will-change: transform;
+    pointer-events: none;
+    animation: klein-spin 22s linear infinite;
+  }
+  #un-klein[data-un-klein="ready"] ~ .klein-fallback { display: none; }
+  @keyframes klein-spin {
+    from { transform: rotateY(0deg); }
+    to { transform: rotateY(360deg); }
+  }
+  .klein-caption {
+    margin: 20px 0 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+    line-height: 1.6;
+  }
+  .klein-caption .cn { display: block; color: var(--un-muted); text-transform: none; letter-spacing: 0.06em; margin-top: 4px; }
+
+  /* ============================ 页脚 ============================ */
+  .doc-foot {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--un-hair);
+    padding: 56px clamp(18px, 4vw, 40px) 72px;
+    max-width: 1360px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .doc-foot .f-epi {
+    font-style: italic;
+    color: var(--un-silver);
+    font-size: 1.05rem;
+    margin: 0 0 24px;
+  }
+  .doc-foot .f-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--un-muted);
+  }
+  .doc-foot .f-meta .dot { color: var(--un-faint); margin: 0 8px; }
+  .doc-foot .f-copy {
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--un-muted);
+  }
+
+  /* ============================ 响应式 ============================ */
+  @media (max-width: 1200px) {
+    .shell { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "toc main"; column-gap: clamp(28px, 4vw, 56px); }
+    .klein-wrap { display: none; }
+    :root { --maxw: 720px; }
+  }
+  @media (max-width: 800px) {
+    :root { --header-h: 56px; }
+    .shell {
+      grid-template-columns: 1fr;
+      grid-template-areas: "klein" "toc" "main";
+      column-gap: 0;
+    }
+    .brand .b-title .doc-tag { display: none; }
+    /* TOC 折叠为 details */
+    .toc {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      padding: 22px 0 0;
+      border: 1px solid var(--un-hair);
+      border-radius: 12px;
+      margin: 20px 0 0;
+    }
+    .toc > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 18px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--un-silver);
+      margin: -22px 0 0;
+    }
+    .toc > summary::-webkit-details-marker { display: none; }
+    .toc > summary::after {
+      content: "";
+      width: 8px; height: 8px;
+      border-right: 1px solid var(--un-muted);
+      border-bottom: 1px solid var(--un-muted);
+      transform: rotate(45deg);
+      transition: transform .4s var(--ease);
+    }
+    .toc[open] > summary::after { transform: rotate(-135deg); }
+    .toc-eyebrow { display: none; }
+    .toc-list { padding: 6px 12px 16px; }
+    .main { padding: 24px 0 90px; }
+    /* 移动端克莱因瓶置顶,小尺寸 */
+    .klein-wrap {
+      display: flex;
+      position: static;
+      padding: 30px 0 6px;
+    }
+    .klein-stage { width: min(64vw, 240px); }
+    .klein-caption { margin-top: 14px; }
+    body { font-size: 15.5px; }
+  }
+  @media (max-width: 800px) {
+    .toc:not([open]) .toc-list { display: none; }
+  }
+
+  /* 尊重减弱动效 */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    html.js .reveal { opacity: 1; transform: none; transition: none; }
+    .klein-fallback { animation: none; }
+    * { transition-duration: 0.001ms !important; }
+  }
+  </style>
+</head>
+<body>
+  <!-- ============================ 顶栏 ============================ -->
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="unsigned 中转站 首页">
+      <img src="/theme/logo-mark.png" alt="unsigned" />
+      <span class="b-title">unsigned 中转站<span class="dot">·</span><span class="doc-tag">Docs</span></span>
+    </a>
+    <a class="back-link" href="/"><span class="arw">&larr;</span> 返回站点</a>
+  </header>
+  <div class="progress" aria-hidden="true"><i></i></div>
+
+  <div class="shell">
+
+    <!-- ============================ TOC ============================ -->
+    <details class="toc" id="toc" open>
+      <summary>目录 · Contents</summary>
+      <p class="toc-eyebrow">Contents</p>
+      <ul class="toc-list">
+        <li><a href="#preface"><span class="num">00</span><span>前言</span></a></li>
+        <li><a href="#sec-01"><span class="num">01</span><span>快速开始</span></a></li>
+        <li><a href="#sec-02"><span class="num">02</span><span>可用模型</span></a></li>
+        <li><a href="#sec-03"><span class="num">03</span><span>推荐 Codex 配置</span></a></li>
+        <li><a href="#sec-04"><span class="num">04</span><span>Codex CLI 配置教程</span></a></li>
+        <li><a href="#sec-05"><span class="num">05</span><span>config.toml 详解</span></a></li>
+        <li><a href="#sec-06"><span class="num">06</span><span>VS Code / Cursor / Trae</span></a></li>
+        <li><a href="#sec-07"><span class="num">07</span><span>Codex App 桌面客户端</span></a></li>
+        <li><a href="#sec-08"><span class="num">08</span><span>OpenCode</span></a></li>
+        <li><a href="#sec-09"><span class="num">09</span><span>ChatGPT 类客户端</span></a></li>
+        <li><a href="#sec-10"><span class="num">10</span><span>常见问题</span></a></li>
+        <li><a href="#sec-11"><span class="num">11</span><span>其他建议</span></a></li>
+      </ul>
+    </details>
+
+    <!-- ============================ 克莱因瓶 ============================ -->
+    <aside class="klein-wrap" aria-hidden="true">
+      <div class="klein-stage">
+        <canvas id="un-klein" width="340" height="340"></canvas>
+        <img src="/theme/logo-mark.png" alt="" class="klein-fallback" />
+      </div>
+      <p class="klein-caption">
+        Klein bottle
+        <span class="cn">无内外之别</span>
+      </p>
+    </aside>
+
+    <!-- ============================ 正文 ============================ -->
+    <main class="main">
+
+      <div class="doc-hero reveal">
+        <p class="eyebrow">Unsigned Relay Handbook · v1.0 — 2026.07</p>
+        <h1>新手<b>使用</b>指南</h1>
+        <div class="epigraph">
+          <p>I am not only a student in university, but a student in this world.<br />Find the question that pulls you forward.</p>
+          <div class="sig">—— unsigned · mythrise</div>
+        </div>
+        <p class="lede">面向大学生的 AI API 中转站。从注册开通、创建 API Key，到 Codex CLI、config.toml、编辑器插件与各类客户端的完整配置 —— 一页读完。</p>
+      </div>
+      <hr class="hero-rule" />
+
+      <!-- ==================== 前言 ==================== -->
+      <section id="preface" class="reveal">
+        <p class="sec-eyebrow">Preface</p>
+        <h2 class="sec-title">前言</h2>
+        <p class="lead">本指南写给仍在使用非顶级模型、被短视频困在信息茧房、在学校作业里挣扎的大学生、研究生和博士生。</p>
+        <p>它覆盖了世界第一梯队模型 ChatGPT 及其配套 CLI 工具 Codex 的部署、安装、配置，API Key 的开通与创建，如何用 ccswitch 等工具借助中转站降低成本，以及如何在远程服务器上配置 Codex —— 这些都来自作者多年 AI 使用经验中踩过的坑。</p>
+        <p class="note">说明：文中部分截图摄于站点早期界面，页面上的旧名称与旧地址请一律以当前 unsigned 站点实际页面和本书正文给出的配置为准。如有疑问，请加入售后群反馈问题，方便我们及时更新文档。</p>
+        <div class="callout">
+          <p class="c-title">购买后请第一时间加群</p>
+          <p>群内提供技术指导和售后支持。QQ 群售后：<code class="ic">1063738847</code></p>
+        </div>
+      </section>
+
+      <!-- ==================== 01 快速开始 ==================== -->
+      <section id="sec-01" class="reveal">
+        <p class="sec-eyebrow">Section 01</p>
+        <h2 class="sec-title">快速开始</h2>
+
+        <h3 class="sub"><span class="n">1.1</span> 注册或登录账号</h3>
+        <p>打开 unsigned 中转站站点地址 <code class="ic">https://unassigned.top/</code>，进入登录或注册页面，按页面提示完成账号登录。</p>
+        <div class="callout">
+          <p class="c-title">注册小贴士</p>
+          <p>当前使用用户名和密码注册。通过邀请链接进入时，邀请码会由链接自动带入，无需手动填写。</p>
+        </div>
+        <figure class="fig">
+          <img class="fig-img" src="/theme/docs-fig-register.png" alt="unsigned 中转站注册页面" loading="lazy" />
+          <figcaption>FIG 01 · unsigned 中转站登录 / 注册页面</figcaption>
+        </figure>
+
+        <h3 class="sub"><span class="n">1.2</span> 充值、订阅或兑换套餐</h3>
+        <p>登录后，按站点提供的方式开通额度。余额与订阅共用同一个入口：进入<strong>兑换码</strong>页面，输入管理员或自动发货系统提供的兑换码，余额兑换码会自动增加余额。</p>
+        <div class="callout">
+          <p class="c-title">普通余额说明</p>
+          <p>普通额度<strong>无时间限制</strong>。</p>
+        </div>
+        <figure class="fig">
+          <img class="fig-img" src="/theme/docs-fig-wallet.png" alt="unsigned 中转站兑换码 / 钱包页面" loading="lazy" />
+          <figcaption>FIG 02 · 在兑换码页面输入兑换码增加余额</figcaption>
+        </figure>
+
+        <h3 class="sub"><span class="n">1.3</span> 创建 API Key</h3>
+        <p>进入左侧菜单的 <strong>API 密钥</strong>页面，创建一个自己的 API Key。创建时建议注意：</p>
+        <ul>
+          <li><strong>名称写清楚用途</strong>，例如 <code class="ic">Codex CLI</code>、<code class="ic">VS Code Codex</code>、<code class="ic">OpenCode</code>、<code class="ic">ChatGPT 客户端</code>。</li>
+          <li><strong>分组选择</strong>：不同的分组有不同的价格，按价格选择合适的分组即可。低价分组可能不太稳定，是给大家发放的福利。</li>
+          <li>同一个 Key 点击「选择分组」可以随时切换分组。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 02 可用模型 ==================== -->
+      <section id="sec-02" class="reveal">
+        <p class="sec-eyebrow">Section 02</p>
+        <h2 class="sec-title">可用模型</h2>
+        <p>具体可用模型以你的 unsigned 站点后台、API Key 使用弹窗或管理员说明为准。当前站点提供的文本模型包括：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>模型名</th><th>定位</th><th>上下文窗口</th></tr></thead>
+            <tbody>
+              <tr><td><code>gpt-5.6-sol</code></td><td>旗舰 · 日常编码、复杂重构、代码审查首选</td><td>1000000</td></tr>
+              <tr><td><code>gpt-5.6-terra</code></td><td>均衡 · 能力与消耗折中，适合大多数任务</td><td>1000000</td></tr>
+              <tr><td><code>gpt-5.6-luna</code></td><td>轻量省额度 · 简单修改、问答</td><td>1000000</td></tr>
+              <tr><td><code>gpt-5.5</code></td><td>长时间稳定任务 · 注意窗口为 400000</td><td>400000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h4 class="subsub">使用建议</h4>
+        <ul>
+          <li>日常编码、复杂重构、代码审查：优先选择 <code class="ic">gpt-5.6-sol</code>、<code class="ic">gpt-5.6-terra</code> 或管理员推荐的 Codex 模型。</li>
+          <li>轻量问答、简单修改、节省额度：可选择 <code class="ic">gpt-5.6-luna</code> 或站点提供的轻量模型。</li>
+          <li>如果客户端列表里看不到某个模型，可以在 Codex 配置文件中手动写入模型名，或以平台生成的配置为准。</li>
+          <li>具体选哪个模型，可以参考模型的实时能力。由于 OpenAI 官方会不定期「降智」，我们提供雷达检测网站实时展现模型智商 —— 网站地址请入群后在群公告获取。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 03 推荐 Codex 配置 ==================== -->
+      <section id="sec-03" class="reveal">
+        <p class="sec-eyebrow">Section 03</p>
+        <h2 class="sec-title">推荐 Codex 配置（cc switch）</h2>
+        <p>推荐使用站点 API 密钥页面里的 <strong>导入到 CCS</strong> 弹窗生成 cc switch 配置。它会自动带上当前站点的信息和你的 API Key。</p>
+        <div class="callout">
+          <p class="c-title">cc switch 下载地址</p>
+          <p><code class="ic">https://www.ccswitch.io/zh/</code></p>
+        </div>
+      </section>
+
+      <!-- ==================== 04 Codex CLI 配置教程 ==================== -->
+      <section id="sec-04" class="reveal">
+        <p class="sec-eyebrow">Section 04</p>
+        <h2 class="sec-title">Codex CLI 配置教程</h2>
+        <p>Codex CLI 适合在终端里使用，让 Codex 读取本地项目、修改代码、运行命令和协助排查问题。</p>
+
+        <h3 class="sub"><span class="n">4.1</span> Windows 推荐安装方式</h3>
+        <ol>
+          <li><strong>安装 Windows Terminal。</strong>Windows 用户建议使用 Windows Terminal 代替传统 CMD，窗口管理和终端体验会更好。</li>
+          <li>
+            <strong>安装 Node.js。</strong>Codex CLI 需要 Node.js 环境。安装后打开新的终端，执行以下命令，能看到版本号即代表安装成功：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">PowerShell</span><button class="copy" type="button">复制</button></div>
+              <pre><code>node -v</code></pre>
+            </div>
+            如果 PowerShell 提示禁止运行脚本，可以执行下面这行，然后重新打开终端：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">PowerShell</span><button class="copy" type="button">复制</button></div>
+              <pre><code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code></pre>
+            </div>
+          </li>
+          <li>
+            <strong>安装 Codex CLI：</strong>
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">PowerShell</span><button class="copy" type="button">复制</button></div>
+              <pre><code>npm i -g @openai/codex</code></pre>
+            </div>
+            如果下载慢或失败，可以切换 npm 镜像后重试：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">PowerShell</span><button class="copy" type="button">复制</button></div>
+              <pre><code>npm config set registry https://registry.npmmirror.com
+npm i -g @openai/codex</code></pre>
+            </div>
+            验证安装：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">PowerShell</span><button class="copy" type="button">复制</button></div>
+              <pre><code>codex --version</code></pre>
+            </div>
+          </li>
+          <li><strong>写入 unsigned 配置。</strong>最推荐的方式是直接使用 unsigned API 密钥页面里的 <strong>使用密钥</strong> 弹窗生成配置，它会自动带上当前站点的 Base URL 和你的 API Key。</li>
+          <li>
+            <strong>启动 Codex CLI。</strong>进入你的项目目录后执行：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">PowerShell</span><button class="copy" type="button">复制</button></div>
+              <pre><code>codex</code></pre>
+            </div>
+            第一次使用建议先问一个小问题：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">Text</span><button class="copy" type="button">复制</button></div>
+              <pre><code>请阅读这个项目的 README，并告诉我如何启动。</code></pre>
+            </div>
+          </li>
+        </ol>
+        <h4 class="subsub">配置目录</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>系统</th><th>Codex 配置文件</th></tr></thead>
+            <tbody>
+              <tr><td>Windows</td><td><code>%userprofile%\.codex\config.toml</code></td></tr>
+              <tr><td>Windows</td><td><code>%userprofile%\.codex\auth.json</code></td></tr>
+              <tr><td>macOS / Linux</td><td><code>~/.codex/config.toml</code></td></tr>
+              <tr><td>macOS / Linux</td><td><code>~/.codex/auth.json</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub"><span class="n">4.2</span> macOS / Linux 推荐安装方式</h3>
+        <ol>
+          <li>
+            <strong>安装 Node.js，并验证：</strong>
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+              <pre><code>node --version</code></pre>
+            </div>
+          </li>
+          <li>
+            <strong>安装 Codex CLI：</strong>
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+              <pre><code>npm i -g @openai/codex</code></pre>
+            </div>
+            如下载失败，可切换镜像：
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+              <pre><code>npm config set registry https://registry.npmmirror.com
+npm i -g @openai/codex</code></pre>
+            </div>
+          </li>
+          <li>
+            <strong>创建配置目录：</strong>
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+              <pre><code>mkdir -p ~/.codex</code></pre>
+            </div>
+          </li>
+          <li>进入 unsigned API 密钥页面，点击 <strong>使用密钥</strong>，选择 Codex CLI 和 macOS / Linux，复制生成的 <code class="ic">config.toml</code> 和 <code class="ic">auth.json</code> 到 <code class="ic">~/.codex</code>。</li>
+          <li>
+            <strong>在项目目录启动：</strong>
+            <div class="code" data-code>
+              <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+              <pre><code>codex</code></pre>
+            </div>
+          </li>
+        </ol>
+
+        <h3 class="sub"><span class="n">4.3</span> 手动配置方式</h3>
+        <p>如果需要手动写配置，可以使用下面的通用模板。修改后请重新打开终端或重启 Codex CLI。</p>
+        <h4 class="subsub">config.toml</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+          <pre><code>model_provider = "unassigned"
+model = "gpt-5.6-sol"
+review_model = "gpt-5.6-sol"
+model_reasoning_effort = "xhigh"
+disable_response_storage = true
+network_access = "enabled"
+windows_wsl_setup_acknowledged = true
+model_context_window = 1000000
+model_auto_compact_token_limit = 900000
+
+[model_providers.unassigned]
+name = "unassigned"
+base_url = "https://unassigned.top/v1"
+wire_api = "responses"
+requires_openai_auth = true</code></pre>
+        </div>
+        <h4 class="subsub">auth.json</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">JSON</span><button class="copy" type="button">复制</button></div>
+          <pre><code>{
+    "OPENAI_API_KEY": "sk-你的平台密钥"
+}</code></pre>
+        </div>
+        <div class="callout">
+          <p class="c-title">替换成你自己的 Key</p>
+          <p><code class="ic">sk-你的平台密钥</code> 请替换成你在 unsigned 后台生成的 API Key。</p>
+        </div>
+        <h4 class="subsub">两个文件的存放位置</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">Text · Windows</span><button class="copy" type="button">复制</button></div>
+          <pre><code>C:\Users\你的用户名\.codex\config.toml
+C:\Users\你的用户名\.codex\auth.json</code></pre>
+        </div>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">Text · macOS / Linux</span><button class="copy" type="button">复制</button></div>
+          <pre><code>~/.codex/config.toml
+~/.codex/auth.json</code></pre>
+        </div>
+      </section>
+
+      <!-- ==================== 05 config.toml 详解 ==================== -->
+      <section id="sec-05" class="reveal">
+        <p class="sec-eyebrow">Section 05</p>
+        <h2 class="sec-title">config.toml 配置详解</h2>
+        <p>上一章的模板能直接用，但很多同学想知道每一行到底是什么意思、哪些能改、改错了会怎样。本章逐个讲清楚。</p>
+
+        <h3 class="sub"><span class="n">5.1</span> 新手推荐：最小配置</h3>
+        <div class="callout">
+          <p class="c-title">新手直接用 Codex 默认配置</p>
+          <p>如果你不确定自己在做什么，<code class="ic">config.toml</code> 只需要写 provider 相关的内容，不要自己设置 <code class="ic">model</code>、<code class="ic">model_reasoning_effort</code> 等参数 —— 让 Codex 使用官方默认值即可。只有当你清楚每个参数的作用时，再去覆盖它们。</p>
+        </div>
+        <p>最小推荐配置（新手请直接复制这份）：</p>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+          <pre><code>model_provider = "unassigned"
+
+[model_providers.unassigned]
+name = "unassigned"
+base_url = "https://unassigned.top/v1"
+wire_api = "responses"
+requires_openai_auth = true</code></pre>
+        </div>
+        <p class="note">配合上一章的 auth.json 即可开始使用。后面的参数详解，等你想精细控制时再回来看。</p>
+
+        <h3 class="sub"><span class="n">5.2</span> 顶层参数逐个说明</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>参数</th><th>作用</th><th>能否修改 / 改错的症状</th></tr></thead>
+            <tbody>
+              <tr><td><code>model_provider</code></td><td>告诉 Codex 使用哪个供应商配置块。值必须与 <code>[model_providers.X]</code> 的 X 完全一致（本站为 <code>unassigned</code>）。</td><td><strong>不要改。</strong>改错会报找不到 provider，或直接走 OpenAI 官方登录流程。</td></tr>
+              <tr><td><code>model</code></td><td>指定对话使用的模型名，必须是站点实际支持的名称（见第 2 章）。</td><td>可以按需换模型。改错返回 404 / model not found。不写则用官方默认模型 —— 新手建议不写。</td></tr>
+              <tr><td><code>review_model</code></td><td>指定代码审查（review）使用的模型。通常与 model 一致；也可主对话用旗舰、review 用轻量来省额度。</td><td>可以。改错时 review 报 404，其余功能正常。</td></tr>
+              <tr><td><code>model_reasoning_effort</code></td><td>推理强度，可选 low / medium / high / xhigh（详见下表）。</td><td>可以，但推理越强消耗越多。填四值以外会报错。新手建议不写。</td></tr>
+              <tr><td><code>disable_response_storage</code></td><td>设为 true 表示不让服务器存储响应，每次携带完整上下文。走中转站兼容性最好。</td><td>建议保持 <code>true</code>。设为 false 时部分渠道会上下文丢失或报错。</td></tr>
+              <tr><td><code>network_access</code></td><td>是否允许 Codex 执行任务时访问网络（安装依赖、查文档）。<code>enabled</code> 为允许。</td><td>可以。担心安全可关掉，但很多任务会因无法联网而失败。</td></tr>
+              <tr><td><code>windows_wsl_setup_acknowledged</code></td><td>Windows 专用：设为 true 表示已确认 WSL 相关提示，跳过重复弹窗。</td><td>macOS / Linux 用户可删掉这一行。</td></tr>
+              <tr><td><code>model_context_window</code></td><td>当前模型的上下文窗口大小（token）。gpt-5.6 系列填 1000000，gpt-5.5 填 400000。</td><td>换模型时要跟着改。填太大长对话接近上限直接报错；填太小会过早压缩、丢上下文。</td></tr>
+              <tr><td><code>model_auto_compact_token_limit</code></td><td>上下文达到多少 token 时自动压缩历史。建议设为窗口的 90% 左右（1000000 配 900000）。</td><td>需与 model_context_window 联动。比窗口还大等于永不压缩最终报错；太小则频繁压缩「失忆」。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h4 class="subsub">model_reasoning_effort 取值</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>取值</th><th>含义</th><th>消耗权衡</th></tr></thead>
+            <tbody>
+              <tr><td><code>low</code></td><td>最少思考，响应最快</td><td>最省额度，适合简单问答</td></tr>
+              <tr><td><code>medium</code></td><td>均衡</td><td>日常使用的性价比之选</td></tr>
+              <tr><td><code>high</code></td><td>深入思考</td><td>消耗明显增加，适合复杂任务</td></tr>
+              <tr><td><code>xhigh</code></td><td>极限思考</td><td>消耗最大，留给最难的重构和调试</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub"><span class="n">5.3</span> provider 块逐个说明</h3>
+        <p><code class="ic">[model_providers.unassigned]</code> 这一块定义了 unsigned 中转站这个供应商本身，除按站点要求填写外都不要动：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>参数</th><th>作用</th><th>改错的症状</th></tr></thead>
+            <tbody>
+              <tr><td><code>name</code></td><td>provider 的标识名，固定为 <code>unassigned</code>。</td><td>与 model_provider 对不上时 Codex 无法启动。</td></tr>
+              <tr><td><code>base_url</code></td><td>API 地址，固定为站点地址：<code>https://unassigned.top/v1</code></td><td>填错或漏掉 <code>/v1</code> 会 404 / 连接失败。</td></tr>
+              <tr><td><code>wire_api</code></td><td>通信协议，本站使用 <code>"responses"</code>。</td><td>改成其他值会请求格式错误、直接报错。</td></tr>
+              <tr><td><code>requires_openai_auth</code></td><td>声明用 OpenAI 风格的密钥认证（读取 auth.json 的 OPENAI_API_KEY）。</td><td>改为 false 会 401 认证失败。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub"><span class="n">5.4</span> 使用不同模型的对应配置</h3>
+        <p>以下四份最小配置分别对应四个模型，直接整份复制即可；在同系列内换模型时只需替换 <code class="ic">model</code> 和 <code class="ic">review_model</code> 两行。</p>
+        <h4 class="subsub">gpt-5.6-sol — 旗舰：日常编码、复杂重构、代码审查首选</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+          <pre><code>model_provider = "unassigned"
+model = "gpt-5.6-sol"
+review_model = "gpt-5.6-sol"
+disable_response_storage = true
+model_context_window = 1000000
+model_auto_compact_token_limit = 900000
+
+[model_providers.unassigned]
+name = "unassigned"
+base_url = "https://unassigned.top/v1"
+wire_api = "responses"
+requires_openai_auth = true</code></pre>
+        </div>
+        <h4 class="subsub">gpt-5.6-terra — 均衡：能力与消耗折中，适合大多数日常任务</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+          <pre><code>model_provider = "unassigned"
+model = "gpt-5.6-terra"
+review_model = "gpt-5.6-terra"
+disable_response_storage = true
+model_context_window = 1000000
+model_auto_compact_token_limit = 900000
+
+[model_providers.unassigned]
+name = "unassigned"
+base_url = "https://unassigned.top/v1"
+wire_api = "responses"
+requires_openai_auth = true</code></pre>
+        </div>
+        <h4 class="subsub">gpt-5.6-luna — 轻量省额度：简单修改、问答；推理强度建议 medium</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+          <pre><code>model_provider = "unassigned"
+model = "gpt-5.6-luna"
+review_model = "gpt-5.6-luna"
+model_reasoning_effort = "medium"
+disable_response_storage = true
+model_context_window = 1000000
+model_auto_compact_token_limit = 900000
+
+[model_providers.unassigned]
+name = "unassigned"
+base_url = "https://unassigned.top/v1"
+wire_api = "responses"
+requires_openai_auth = true</code></pre>
+        </div>
+        <h4 class="subsub">gpt-5.5 — 长时间稳定任务：注意上下文窗口为 400000</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+          <pre><code>model_provider = "unassigned"
+model = "gpt-5.5"
+review_model = "gpt-5.5"
+disable_response_storage = true
+model_context_window = 400000
+model_auto_compact_token_limit = 360000
+
+[model_providers.unassigned]
+name = "unassigned"
+base_url = "https://unassigned.top/v1"
+wire_api = "responses"
+requires_openai_auth = true</code></pre>
+        </div>
+
+        <h3 class="sub"><span class="n">5.5</span> 修改配置后的注意事项</h3>
+        <ul>
+          <li>修改 <code class="ic">config.toml</code> 或 <code class="ic">auth.json</code> 后，必须<strong>重新打开终端</strong>（插件和桌面客户端则需要完全重启），配置才会生效。</li>
+          <li>也可以在 codex 会话内输入 <code class="ic">/model</code> 尝试切换模型；如果你的 Codex 版本不支持该命令，请通过站点生成配置或修改 config.toml 切换模型。</li>
+          <li>排查配置问题时，优先用站点<strong>使用密钥</strong>弹窗重新生成一份配置覆盖本地文件，比逐行对着改更可靠。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 06 插件 ==================== -->
+      <section id="sec-06" class="reveal">
+        <p class="sec-eyebrow">Section 06</p>
+        <h2 class="sec-title">VS Code / Cursor / Trae 插件配置</h2>
+        <p>VS Code、Cursor、Trae 等编辑器里的 Codex 插件同样读取用户目录下的 <code class="ic">.codex</code> 配置。</p>
+        <h4 class="subsub">配置步骤</h4>
+        <ol>
+          <li>如果之前登录过 OpenAI 官方账号或其他平台账号，<strong>先在插件中退出登录</strong>。</li>
+          <li>在用户目录下创建或覆盖 <code class="ic">.codex/config.toml</code> 和 <code class="ic">.codex/auth.json</code>。</li>
+          <li>文件内容使用 unsigned API 密钥页面生成的 Codex CLI 配置。</li>
+          <li>完全重启 VS Code / Cursor / Trae。</li>
+          <li>打开任意项目文件夹，再打开 Codex 插件。</li>
+        </ol>
+        <div class="callout warn">
+          <p class="c-title">插件提示 401 或跳到官方登录？</p>
+          <p>通常是配置文件没放对位置、旧登录状态未退出，或编辑器没有完全重启。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 07 Codex App ==================== -->
+      <section id="sec-07" class="reveal">
+        <p class="sec-eyebrow">Section 07</p>
+        <h2 class="sec-title">Codex App 桌面客户端配置</h2>
+        <p>如果使用 Codex App 桌面客户端，也可以复用同一套 <code class="ic">.codex</code> 配置。</p>
+        <h4 class="subsub">配置步骤</h4>
+        <ol>
+          <li>退出 Codex App 当前登录账号。</li>
+          <li>关闭 Codex App。</li>
+          <li>在用户目录下创建 <code class="ic">.codex</code> 文件夹。</li>
+          <li>放入 unsigned 生成的 <code class="ic">config.toml</code> 和 <code class="ic">auth.json</code>。</li>
+          <li>重新打开 Codex App。</li>
+        </ol>
+        <h4 class="subsub">注意事项</h4>
+        <ul>
+          <li>如果之前使用官方账号登录，切换到 API 配置后，历史会话的展示方式可能发生变化。可用这个项目导入不同中转站的聊天记录：<code class="ic">https://github.com/Dailin521/codex-provider-sync</code></li>
+          <li>如果打开后仍走官方账号，请先确认已退出旧账号，并重启客户端。</li>
+          <li>如果配置不生效，优先使用 unsigned 页面生成的配置，不要手动改错 Base URL 或模型名。</li>
+        </ul>
+      </section>
+
+      <!-- ==================== 08 OpenCode ==================== -->
+      <section id="sec-08" class="reveal">
+        <p class="sec-eyebrow">Section 08</p>
+        <h2 class="sec-title">OpenCode 配置</h2>
+        <p>unsigned 的 API 密钥页面已经提供 OpenCode 配置示例。推荐直接在 API 密钥页面点击 <strong>使用密钥</strong>，选择 OpenCode 后复制页面生成的配置。</p>
+        <h4 class="subsub">常见配置文件路径</h4>
+        <div class="code mini" data-code>
+          <div class="code-head"><span class="code-lang">Text</span><button class="copy" type="button">复制</button></div>
+          <pre><code>~/.config/opencode/opencode.json</code></pre>
+        </div>
+        <h4 class="subsub">一个 OpenAI 兼容示例</h4>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">JSON</span><button class="copy" type="button">复制</button></div>
+          <pre><code>{
+    "$schema": "https://opencode.ai/config.json",
+    "provider": {
+      "unassigned": {
+        "npm": "@ai-sdk/openai",
+        "name": "unsigned",
+        "options": {
+          "baseURL": "https://unassigned.top/v1"
+        },
+        "models": {
+          "gpt-5.6-sol": {
+            "name": "GPT-5.6 Sol",
+            "limit": { "context": 1000000, "output": 128000 },
+            "options": { "store": false },
+            "variants": { "low": {}, "medium": {}, "high": {}, "xhigh": {} }
+          },
+          "gpt-5.6-terra": {
+            "name": "GPT-5.6 Terra",
+            "limit": { "context": 1000000, "output": 128000 },
+            "options": { "store": false },
+            "variants": { "low": {}, "medium": {}, "high": {}, "xhigh": {} }
+          },
+          "gpt-5.6-luna": {
+            "name": "GPT-5.6 Luna",
+            "limit": { "context": 1000000, "output": 128000 },
+            "options": { "store": false },
+            "variants": { "low": {}, "medium": {}, "high": {}, "xhigh": {} }
+          },
+          "gpt-5.5": {
+            "name": "GPT-5.5",
+            "limit": { "context": 400000, "output": 128000 },
+            "options": { "store": false },
+            "variants": { "low": {}, "medium": {}, "high": {}, "xhigh": {} }
+          }
+        }
+      }
+    }
+}</code></pre>
+        </div>
+        <h4 class="subsub">配置 API Key</h4>
+        <p>OpenCode 的 API Key 可通过客户端命令配置：</p>
+        <div class="code" data-code>
+          <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+          <pre><code>opencode auth login
+opencode auth list
+opencode auth logout unassigned</code></pre>
+        </div>
+        <p class="note">也可以按 OpenCode 官方规则手动编辑认证文件。认证时填写的供应商名称要与 opencode.json 中的 provider 标识（<code class="ic">unassigned</code>）保持一致。</p>
+      </section>
+
+      <!-- ==================== 09 ChatGPT 类客户端 ==================== -->
+      <section id="sec-09" class="reveal">
+        <p class="sec-eyebrow">Section 09</p>
+        <h2 class="sec-title">ChatGPT 类客户端配置</h2>
+        <p>Cherry Studio、ChatBox、沉浸式翻译等各类支持 OpenAI 兼容接口的客户端，一般都可以按下面方式填写：</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>设置项</th><th>填写内容</th></tr></thead>
+            <tbody>
+              <tr><td>服务商 / Provider</td><td>OpenAI Compatible / 自定义 OpenAI / OpenAI</td></tr>
+              <tr><td>API Key</td><td><code>sk-你的平台密钥</code></td></tr>
+              <tr><td>Base URL / API 地址</td><td><code>https://unassigned.top/v1</code></td></tr>
+              <tr><td>模型</td><td>站点提供的模型名，例如 <code>gpt-5.6-sol</code>、<code>gpt-5.6-terra</code>、<code>gpt-5.6-luna</code>、<code>gpt-5.5</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h4 class="subsub">测试问题</h4>
+        <div class="code mini" data-code>
+          <div class="code-head"><span class="code-lang">Text</span><button class="copy" type="button">复制</button></div>
+          <pre><code>请用一句话介绍你自己。</code></pre>
+        </div>
+        <p class="note">如果能正常回复，说明配置成功。</p>
+        <div class="callout warn">
+          <p class="c-title">官方 ChatGPT 网页不支持自定义接口</p>
+          <p>官方 ChatGPT 网页不能直接填写 unsigned 的 API Key 和 Base URL。请使用支持 OpenAI 兼容接口的第三方客户端，或使用 Codex CLI / Codex 插件。</p>
+        </div>
+      </section>
+
+      <!-- ==================== 10 常见问题 ==================== -->
+      <section id="sec-10" class="reveal">
+        <p class="sec-eyebrow">Section 10</p>
+        <h2 class="sec-title">常见问题</h2>
+        <div class="faq">
+          <details class="qa">
+            <summary><span class="qn">10.1</span><span>配置后提示 401 或认证失败</span></summary>
+            <div class="qa-body">
+              <p><strong>常见原因：</strong></p>
+              <ul>
+                <li>API Key 填错，或复制时多了空格。</li>
+                <li><code class="ic">auth.json</code> 没有放到正确的 <code class="ic">.codex</code> 目录。</li>
+                <li>仍然登录着官方账号或其他平台账号。</li>
+                <li>修改配置后没有重启终端、插件或客户端。</li>
+                <li>API Key 已被停用或没有绑定可用分组。</li>
+              </ul>
+              <p><strong>解决方式：</strong></p>
+              <ol>
+                <li>回到 unsigned API 密钥页面重新复制 Key。</li>
+                <li>确认 auth.json 中是平台生成的 <code class="ic">sk-...</code>。</li>
+                <li>确认 config.toml 中 base_url 是 <code class="ic">https://unassigned.top/v1</code>。</li>
+                <li>重启终端、IDE 或 Codex App。</li>
+              </ol>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.2</span><span>提示 404、模型不存在或 Not Found</span></summary>
+            <div class="qa-body">
+              <p>通常是 Base URL 或模型名不正确。</p>
+              <ul>
+                <li>Codex CLI 配置里的 <code class="ic">base_url</code> 以页面生成的配置为准。</li>
+                <li>OpenAI 兼容聊天客户端需要填写 <code class="ic">https://unassigned.top/v1</code>。</li>
+                <li>模型名必须使用站点实际支持的名称（见第 2 章）。</li>
+              </ul>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.3</span><span>提示 429、Too Many Requests、quota 或额度不足</span></summary>
+            <div class="qa-body">
+              <p>通常表示当前余额、套餐额度、API Key 限额或分组额度不足。请检查：</p>
+              <ul>
+                <li>账号余额是否充足。</li>
+                <li>订阅或套餐是否过期。</li>
+                <li>API Key 是否设置了单独的额度上限。</li>
+                <li>当前 Key 绑定的分组是否还有可用额度。</li>
+                <li>上游渠道是否暂时不可用或限流。</li>
+              </ul>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.4</span><span>Codex 自动压缩或长上下文报错</span></summary>
+            <div class="qa-body">
+              <p>如果遇到压缩相关问题，优先使用 unsigned 页面生成的 Codex CLI 配置。手动配置时可以保留：</p>
+              <div class="code" data-code>
+                <div class="code-head"><span class="code-lang">TOML</span><button class="copy" type="button">复制</button></div>
+                <pre><code>disable_response_storage = true
+model_context_window = 1000000
+model_auto_compact_token_limit = 900000</code></pre>
+              </div>
+              <p class="note">（使用 gpt-5.5 时请对应改为 400000 / 360000，详见第 5 章。）</p>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.5</span><span>断流、超时或 stream disconnected</span></summary>
+            <div class="qa-body">
+              <p>常见原因是本地网络不稳定、代理切换 IP、浏览器或终端连接中断、上游临时拥塞。可以尝试：</p>
+              <ul>
+                <li>重新打开终端或客户端。</li>
+                <li>检查代理和网络环境。</li>
+                <li>换一个网络后重试。</li>
+                <li>查看 unsigned 渠道状态，或联系管理员确认上游是否正常。</li>
+              </ul>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.6</span><span>Windows 找不到 .codex 目录</span></summary>
+            <div class="qa-body">
+              <p>按 <code class="ic">Win + R</code>，输入：</p>
+              <div class="code mini" data-code>
+                <div class="code-head"><span class="code-lang">Text</span><button class="copy" type="button">复制</button></div>
+                <pre><code>%userprofile%\.codex</code></pre>
+              </div>
+              <p>如果目录不存在，手动创建 <code class="ic">.codex</code> 文件夹，再放入 <code class="ic">config.toml</code> 和 <code class="ic">auth.json</code>。</p>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.7</span><span>macOS / Linux 找不到 .codex 目录</span></summary>
+            <div class="qa-body">
+              <p>执行：</p>
+              <div class="code mini" data-code>
+                <div class="code-head"><span class="code-lang">Bash</span><button class="copy" type="button">复制</button></div>
+                <pre><code>mkdir -p ~/.codex</code></pre>
+              </div>
+              <p>然后将 <code class="ic">config.toml</code> 和 <code class="ic">auth.json</code> 放入该目录。</p>
+            </div>
+          </details>
+          <details class="qa">
+            <summary><span class="qn">10.8</span><span>API Key 创建后提示没有分组</span></summary>
+            <div class="qa-body">
+              <p>请回到 API 密钥页面检查该 Key 是否已绑定分组。没有分组的 Key 无法生成完整的使用配置，也可能无法正常请求模型。</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- ==================== 11 其他建议 ==================== -->
+      <section id="sec-11" class="reveal">
+        <p class="sec-eyebrow">Section 11</p>
+        <h2 class="sec-title">其他建议</h2>
+        <ul>
+          <li>重复的大段 prompt 放在开头、每次变化的内容放在后面，更容易命中缓存，有助于节省 token 消费。</li>
+          <li>不要把 API Key 发到群聊、截图、工单附件、公开文档或公开仓库。</li>
+          <li>每个客户端建议单独创建 API Key，便于统计用量和单独停用。</li>
+          <li>长期不用的 Key 建议停用或删除。</li>
+          <li>如果平台支持 IP 白名单、过期时间和额度上限，建议按实际用途开启。</li>
+          <li>Codex 修改代码后，请自己查看差异并运行测试，不要把未经确认的改动直接发布到生产环境。</li>
+        </ul>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============================ 页脚 ============================ -->
+  <footer class="doc-foot">
+    <p class="f-epi">Find the question that pulls you forward.</p>
+    <p class="f-meta">QQ 售后群<span class="dot">·</span>1063738847</p>
+    <p class="f-copy">© 2026 unsigned · v1.0 · electronic distribution</p>
+  </footer>
+
+  <!-- ============================ 克莱因瓶 ============================ -->
+  <script src="/theme/klein-bottle.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    try {
+      window.addEventListener('load', function () {
+        var c = document.getElementById('un-klein');
+        if (!c) return;
+        try {
+          if (window.UnKlein && typeof window.UnKlein.mount === 'function') {
+            window.UnKlein.mount(c, { spin: 0.3 });
+          } else {
+            c.setAttribute('data-un-klein', 'fallback');
+          }
+        } catch (e) {
+          c.setAttribute('data-un-klein', 'fallback');
+        }
+        // 看门狗:回退默认已可见,这里仅在 1.2s 后仍未确定状态时正式标记 fallback;
+        // 首帧成功时 klein 会把 attr 提升为 ready 覆盖它,保证「旋转的克莱因瓶」始终存在
+        setTimeout(function () {
+          if (c && !c.getAttribute('data-un-klein')) {
+            c.setAttribute('data-un-klein', 'fallback');
+          }
+        }, 1200);
+      });
+    } catch (e) {}
+  })();
+  </script>
+
+  <!-- ============================ 交互层 ============================ -->
+  <script>
+  (function () {
+    'use strict';
+    var W = window, D = document;
+
+    /* ---------- 复制按钮 ---------- */
+    function legacyCopy(text) {
+      try {
+        var ta = D.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'absolute';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        D.body.appendChild(ta);
+        ta.select();
+        D.execCommand('copy');
+        D.body.removeChild(ta);
+      } catch (e) {}
+    }
+    function copyText(text) {
+      try {
+        if (W.navigator && W.navigator.clipboard && W.navigator.clipboard.writeText) {
+          var p = W.navigator.clipboard.writeText(text);
+          // Promise 被拒(未聚焦/无权限)时降级到 execCommand,而非静默失败
+          if (p && typeof p.then === 'function') { p.then(null, function () { legacyCopy(text); }); }
+          return;
+        }
+      } catch (e) {}
+      legacyCopy(text);
+    }
+    try {
+      var blocks = D.querySelectorAll('.code[data-code]');
+      for (var i = 0; i < blocks.length; i++) {
+        (function (block) {
+          var btn = block.querySelector('.copy');
+          var code = block.querySelector('pre code');
+          if (!btn || !code) return;
+          btn.addEventListener('click', function () {
+            copyText(code.textContent || '');
+            var old = btn.textContent;
+            btn.textContent = '已复制';
+            btn.classList.add('done');
+            W.setTimeout(function () {
+              btn.textContent = old || '复制';
+              btn.classList.remove('done');
+            }, 1400);
+          });
+        })(blocks[i]);
+      }
+    } catch (e) {}
+
+    /* ---------- 章节滚动进场 ---------- */
+    try {
+      var reveals = D.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in W) {
+        var io = new IntersectionObserver(function (entries) {
+          for (var k = 0; k < entries.length; k++) {
+            if (entries[k].isIntersecting) {
+              entries[k].target.classList.add('in');
+              io.unobserve(entries[k].target);
+            }
+          }
+        }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+        for (var r = 0; r < reveals.length; r++) io.observe(reveals[r]);
+      } else {
+        for (var r2 = 0; r2 < reveals.length; r2++) reveals[r2].classList.add('in');
+      }
+    } catch (e) {
+      try { var rr = D.querySelectorAll('.reveal'); for (var q = 0; q < rr.length; q++) rr[q].classList.add('in'); } catch (e2) {}
+    }
+
+    /* ---------- TOC 滚动高亮 + 阅读进度 (rAF 节流) ---------- */
+    try {
+      var sections = Array.prototype.slice.call(D.querySelectorAll('section[id]'));
+      var links = {};
+      var anchors = D.querySelectorAll('.toc-list a');
+      for (var a = 0; a < anchors.length; a++) {
+        var href = anchors[a].getAttribute('href') || '';
+        if (href.charAt(0) === '#') links[href.slice(1)] = anchors[a];
+      }
+      var bar = D.querySelector('.progress > i');
+      var ticking = false;
+      function update() {
+        ticking = false;
+        var scrollTop = W.scrollY || W.pageYOffset || 0;
+        var y = scrollTop + 150;
+        var current = sections.length ? sections[0] : null;
+        for (var s = 0; s < sections.length; s++) {
+          // 用视口坐标 + scrollTop 得到文档绝对 top,避免 offsetParent(.shell 定位)造成的系统性偏移
+          var top = sections[s].getBoundingClientRect().top + scrollTop;
+          if (top <= y) current = sections[s];
+        }
+        for (var id in links) {
+          if (links.hasOwnProperty(id)) links[id].classList.remove('active');
+        }
+        if (current && links[current.id]) links[current.id].classList.add('active');
+
+        if (bar) {
+          var doc = D.documentElement;
+          var scrollable = (doc.scrollHeight - W.innerHeight) || 1;
+          var ratio = (W.scrollY || W.pageYOffset || 0) / scrollable;
+          if (ratio < 0) ratio = 0; if (ratio > 1) ratio = 1;
+          bar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+        }
+      }
+      function onScroll() {
+        if (!ticking) { ticking = true; W.requestAnimationFrame(update); }
+      }
+      W.addEventListener('scroll', onScroll, { passive: true });
+      W.addEventListener('resize', onScroll, { passive: true });
+      update();
+    } catch (e) {}
+
+    /* ---------- 移动端点击 TOC 后收起 + 跨断点回桌面恢复展开 ---------- */
+    try {
+      var tocEl = D.getElementById('toc');
+      var tocLinks = D.querySelectorAll('.toc-list a');
+      function isMobile() { return W.matchMedia && W.matchMedia('(max-width: 800px)').matches; }
+      for (var t = 0; t < tocLinks.length; t++) {
+        tocLinks[t].addEventListener('click', function () {
+          if (tocEl && isMobile()) { tocEl.removeAttribute('open'); }
+        });
+      }
+      // 移动端收起 <details> 后放宽到 ≥801px:原生 closed details 仍隐藏内容,而桌面 summary
+      // 不可见无法再展开 —— 故在非移动宽度强制恢复 open,避免桌面 TOC 永久消失
+      function tocRestore() {
+        if (tocEl && !isMobile() && !tocEl.hasAttribute('open')) { tocEl.setAttribute('open', ''); }
+      }
+      W.addEventListener('resize', tocRestore, { passive: true });
+      tocRestore();
+    } catch (e) {}
+  })();
+  </script>
+</body>
+</html>

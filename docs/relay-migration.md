@@ -2,6 +2,8 @@
 
 本目录记录 `unsigned-code` 配套中转服务在 Alibaba Cloud Linux 3 上的可复现部署。部署栈包含 New API、Sub2API、PostgreSQL、Redis 和 Caddy。
 
+New API 主域名使用恢复的 unsigned v4 Caddy overlay。主题源码位于 `deploy/relay/theme`；Caddy 为所有 SPA 页面提供覆盖入口与银黑主题，并单独提供 `/docs` 文档页面。API 和 New API 静态构建资源仍由固定版本容器提供。overlay 入口绑定当前 New API 前端构建哈希，升级镜像前必须从新版本原始 `index.html` 重新生成入口。
+
 ## 当前服务器
 
 - 公网 IPv4：`8.211.177.19`

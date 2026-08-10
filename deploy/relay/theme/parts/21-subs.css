@@ -1,0 +1,256 @@
+/* =====================================================================
+   unsigned 中转站 · 21-subs.css —— 订阅套餐卡(wallet 右栏)+ 订阅管理页
+   ---------------------------------------------------------------------
+   注入顺序: 20-wallet.css 之后、30-pricing.css 之前(merge.py CSS_ORDER)。
+   作用域(与 20-wallet.css 同口径,由 00-runtime.js 写入):
+     - body[data-un-route="topup"] = /wallet 与 /console/topup(SubscriptionPlansCard 所在);
+     - body[data-un-route="subs"]  = /subscriptions 与 /redemption-codes(admin 管理页,
+       data-table 体系;普通用户 redirect /403,见 PAGE-MAP §2.4)。
+   锚点事实(subscription-plans-card.tsx 已逐行核,行号为源码实测):
+     - 套餐网格 = div.grid.grid-cols-1.gap-3.2xl:grid-cols-2(:526,钱包页唯一
+       .grid.grid-cols-1.gap-3 组合;loading 网格是 gap-4 不撞);
+     - 套餐卡 = [data-slot=card][data-card-hover=false](:553-556),推荐卡追加
+       border-primary/70 shadow-sm(:556, isPopular = index===0 && plans.length>1 :532);
+     - 推荐徽章 = [data-slot=status-badge](variant info → var(--info),token 已银);
+     - 价格 = span.text-primary.text-2xl.font-bold(:583);
+     - 权益行 = div.text-muted-foreground.text-xs + svg.Check.text-primary(:591-597);
+     - 购买按钮 = [data-slot=button] variant=outline(含 .bg-background 变体类,:604/:613);
+     - 活动订阅项 = .max-h-64 > div.bg-background.rounded-md.border(:398/:449);
+     - 计费状态面板 = div.rounded-xl.border.p-3(:271,钱包页唯一组合);
+     - 空态 = main 内 p.text-muted-foreground.py-4.text-center.text-sm(:630,唯一);
+     - 加载骨架 = [data-slot=skeleton](skeleton.tsx:24;变量已由地基灰阶,
+       不做 shimmer 增强 —— DESIGN-SPEC "不做"清单 #6)。
+
+   ★ 裁决(设计规范审查已定,以此为准;20-wallet.css 头注/§4 注释已同步
+   此口径): /wallet 视口唯一 unglint = 余额英雄数字。
+   推荐卡在钱包语境**降级**——银发丝线强调 + unsilver 徽章,不用 unglint 面/
+   亮边框;购买按钮走 secondary 层级。独立订阅路由(tag=subs)若渲染全页套餐
+   视图,推荐卡才允许 unglint 描边(§8 预备规则,admin 表格页无套餐卡时惰性)。
+
+   blur 预算: 本文件新增 backdrop-filter = 0。钱包视口 3+1 名额已由
+   20-wallet.css 分配(顶栏/兑换面板/账单 dialog + select/popover 保留位)。
+   套餐卡"玻璃化"用无 blur 配方: 半透明提亮面 + 1px 发丝线 + inset 顶高光
+   ——卡片落在 TitledCard 不透明 #111114 面上,blur 本无可模糊之物,
+   半透明底色即可透出承托面完成玻璃观感,且不占预算(DESIGN-SPEC §2 纪律:
+   表面靠提亮,不用厚阴影;shadow-sm 由地基 [data-slot=card] 规则整体接管)。
+   动效: 本文件零新增 transition/animation(套餐卡 data-card-hover=false,
+   地基 hover 提亮亦不作用),reduced-motion 无需专门块。
+   禁: 重定义 .un-glass/.un-balance-handoff/[data-slot=progress-indicator]
+   (后者归 31-chrome.css §7,!important + 更晚源序,此处不得重复)。
+   ===================================================================== */
+
+/* =====================================================================
+   §1 套餐卡阵列 —— 无 blur 玻璃化(wallet 语境)
+   半透明白叠加在 #111114 承托面上合成 ≈#17171b,第二级表面提亮;
+   发丝线 + 顶边 specular 完成配方。data-card-hover=false ⇒ 无 hover 态。
+   ===================================================================== */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"] {
+  background-color: rgba(237, 237, 242, 0.035);
+  border-color: rgba(237, 237, 242, 0.12);
+  box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.08),
+    inset 0 1px 0 rgba(237, 237, 242, 0.08);
+}
+
+/* =====================================================================
+   §2 推荐卡钱包语境降级(裁决核心)
+   源码 border-primary/70 经 token(--primary:#EDEDF2)合成 rgba(237,237,242,.7)
+   ——过亮,与余额英雄数字争信号 ⇒ 压回 unsilver 发丝线强调:
+   比普通卡亮一档(0.4 银 vs 0.08 白),但绝不到 unglint 面/亮边框级。
+   ===================================================================== */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70 {
+  border-color: rgba(199, 199, 206, 0.4);
+  box-shadow: 0 0 0 1px rgba(199, 199, 206, 0.28),
+    inset 0 1px 0 rgba(237, 237, 242, 0.1);
+}
+
+/* 推荐徽章: variant=info 的 text-info/bg-info 已被 token(--info:#C7C7CE)
+   拉成银,此处显式钉死防上游变体调整,unsilver 字重不变 */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70
+  [data-slot="status-badge"] {
+  color: #c7c7ce; /* unsilver */
+}
+
+/* 多推荐卡守卫(DESIGN-SPEC §5.4): isPopular 现实现只标首张(:532),
+   若后端/升级后标记多张,第 2+ 张降回普通卡,保证一屏一强调 */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70
+  ~ [data-slot="card"].border-primary\/70 {
+  border-color: rgba(237, 237, 242, 0.12);
+  box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.08),
+    inset 0 1px 0 rgba(237, 237, 242, 0.08);
+}
+
+/* =====================================================================
+   §3 价格数字排版(wallet + subs 两语境共用字形规则)
+   ===================================================================== */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  .text-primary.text-2xl,
+body[data-un-route="subs"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  .text-primary.text-2xl {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em; /* 仅数字/Latin,非中文 tracking */
+  line-height: 1.15;
+}
+
+/* wallet 语境价格颜色: 全部 unsilver(含推荐卡——裁决: 钱包页价格不亮)。
+   与 20-wallet.css §4 的 main .text-primary 降级同值,此处更高特异性
+   显式钉死,不依赖源序 */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  .text-primary.text-2xl {
+  color: #c7c7ce; /* unsilver */
+}
+
+/* =====================================================================
+   §4 周期/配额权益行层级
+   文字 text-muted-foreground(#9A9AA2, ≥4.5:1 on ≈#17171b)保持;
+   Check 图标 text-primary → unsilver(DESIGN-SPEC §5.4,显式钉死) */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  svg.text-primary {
+  color: #c7c7ce;
+}
+
+/* 套餐标题(h4.font-semibold)满对比 unink,副标题维持 muted 两级层次 */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  h4 {
+  color: var(--foreground); /* unink, ≥7:1 */
+}
+
+/* =====================================================================
+   §5 购买按钮层级(裁决: 钱包语境 secondary)
+   源码 variant=outline(透明底)——升为实底 secondary,可点性清晰但让位
+   余额英雄数字;disabled(达购买上限)保持 outline 透明底,天然退后一层。
+   变体类 .bg-background / dark:bg-input/30 特异性 ≤(0,2,0),本规则稳压 */
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  [data-slot="button"].bg-background:not(:disabled) {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+  border-color: rgba(237, 237, 242, 0.14);
+}
+body[data-un-route="topup"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]
+  [data-slot="button"].bg-background:not(:disabled):hover {
+  background-color: #2a2a30; /* secondary hover 提亮一档(镜像 20-wallet §4) */
+  color: var(--foreground);
+}
+
+/* =====================================================================
+   §6 当前订阅状态面板 + 活动订阅列表
+   ===================================================================== */
+/* 计费偏好/订阅状态面板(rounded-xl border): 卡内嵌层微抬 + 顶高光 */
+body[data-un-route="topup"] .rounded-xl.border.p-3 {
+  background-color: rgba(237, 237, 242, 0.02);
+  border-color: var(--border);
+  box-shadow: inset 0 1px 0 rgba(237, 237, 242, 0.05);
+}
+
+/* 活动订阅项(bg-background 凹陷井面,token 已给 #0A0A0B): 发丝线 +
+   配额/日期数字等宽对齐(Total Quota 1.2M/5M · Remaining …) */
+body[data-un-route="topup"] .max-h-64 > .bg-background.rounded-md.border {
+  border-color: rgba(237, 237, 242, 0.1);
+  font-variant-numeric: tabular-nums;
+}
+/* 用量 Progress: track bg-muted 由 token 接管;indicator 的银灰统一
+   由 31-chrome.css §7([data-slot=progress-indicator] !important)负责,
+   此处不重复(禁令区) */
+
+/* =====================================================================
+   §7 加载骨架 / 空态
+   ===================================================================== */
+/* 骨架: 变量(--skeleton-base/highlight)已由地基灰阶,不加 shimmer;
+   仅把套餐位大骨架(h-48)圆角对齐套餐卡,避免加载→内容跳形 */
+body[data-un-route="topup"] .grid [data-slot="skeleton"].h-48 {
+  border-radius: calc(var(--radius) - 2px);
+}
+
+/* 空态("暂无可用套餐" p.py-4.text-center,钱包 main 内唯一):
+   虚线发丝框收纳留白,muted 文字不与任何信号争亮 */
+body[data-un-route="topup"] main p.py-4.text-center {
+  border: 1px dashed rgba(237, 237, 242, 0.14);
+  border-radius: calc(var(--radius) - 2px);
+  padding-left: 1rem;
+  padding-right: 1rem;
+  color: var(--muted-foreground);
+}
+
+/* =====================================================================
+   §8 购买确认 dialog(SubscriptionPurchaseDialog,body portal)
+   dialog 玻璃面由地基 [data-slot=dialog-content] 负责(占预算的是打开态,
+   20-wallet 已计入保留位)。dialog 内唯一亮信号 = 确认 CTA(bg-primary,
+   portal 不在 main 内,20-wallet §4 降级不触及,保持 unglint)——
+   因此"应付金额"价格(text-primary.text-lg)让位降银,数字等宽 */
+body[data-un-route="topup"] [data-slot="dialog-content"] {
+  font-variant-numeric: tabular-nums;
+}
+body[data-un-route="topup"]
+  [data-slot="dialog-content"]
+  .text-primary.text-lg {
+  color: #c7c7ce; /* unsilver */
+}
+
+/* =====================================================================
+   §9 tag=subs 路由(/subscriptions 与 /redemption-codes 管理页)
+   现实现是 data-table 体系(卡壳/表格/抽屉由 00/31 接管),本节仅:
+   a) 数值列等宽对齐; b) 独立全页套餐视图的预备规则(裁决: 该语境
+   推荐卡允许 unglint 描边;admin 表格页无套餐卡时以下规则惰性)
+   ===================================================================== */
+body[data-un-route="subs"] [data-slot="table"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 独立订阅视图推荐卡: unglint 描边 + 顶高光 0.12(DESIGN-SPEC §5.4 原案) */
+body[data-un-route="subs"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70 {
+  border-color: rgba(237, 237, 242, 0.55);
+  box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.18),
+    inset 0 1px 0 rgba(237, 237, 242, 0.12);
+}
+body[data-un-route="subs"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70
+  [data-slot="status-badge"] {
+  color: #ededf2; /* unglint 徽章文字(该视口唯一亮信号归属推荐卡) */
+}
+/* 多推荐卡守卫: 第 2+ 张降回普通卡(同 §2 逻辑) */
+body[data-un-route="subs"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70
+  ~ [data-slot="card"].border-primary\/70 {
+  border-color: var(--border);
+  box-shadow: 0 0 0 1px rgba(237, 237, 242, 0.1),
+    inset 0 1px 0 rgba(237, 237, 242, 0.06);
+}
+body[data-un-route="subs"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"].border-primary\/70
+  ~ [data-slot="card"].border-primary\/70
+  [data-slot="status-badge"] {
+  color: #c7c7ce;
+}
+/* 非推荐卡的价格/Check(.text-primary)→ unsilver,守一屏一信号 */
+body[data-un-route="subs"]
+  .grid.grid-cols-1.gap-3
+  > [data-slot="card"]:not(.border-primary\/70)
+  .text-primary {
+  color: #c7c7ce;
+}

@@ -11,7 +11,7 @@ for command_name in docker openssl curl sqlite3; do
 done
 docker compose version >/dev/null
 
-install -d -m 0750 "$TARGET_DIR" "$TARGET_DIR/scripts" "$TARGET_DIR/runtime/new-api-data" \
+install -d -m 0750 "$TARGET_DIR" "$TARGET_DIR/scripts" "$TARGET_DIR/theme" "$TARGET_DIR/runtime/new-api-data" \
   "$TARGET_DIR/runtime/new-api-logs" "$TARGET_DIR/runtime/sub2api-data" \
   "$TARGET_DIR/runtime/postgres-data" "$TARGET_DIR/runtime/redis-data" \
   "$TARGET_DIR/runtime/caddy-data" "$TARGET_DIR/runtime/caddy-config" "$TARGET_DIR/backups"
@@ -20,6 +20,7 @@ install -m 0644 "$SOURCE_DIR/Caddyfile" "$TARGET_DIR/Caddyfile"
 install -m 0750 "$SOURCE_DIR/scripts/health.sh" "$TARGET_DIR/scripts/health.sh"
 install -m 0750 "$SOURCE_DIR/scripts/backup.sh" "$TARGET_DIR/scripts/backup.sh"
 install -m 0750 "$SOURCE_DIR/scripts/restore.sh" "$TARGET_DIR/scripts/restore.sh"
+cp -a "$SOURCE_DIR/theme/." "$TARGET_DIR/theme/"
 
 if [[ ! -f "$TARGET_DIR/.env" ]]; then
   umask 077
@@ -85,7 +86,7 @@ if ! grep -Eq '"status"[[:space:]]*:[[:space:]]*true' <<<"$setup_status"; then
 fi
 
 # Persist public origins used by callbacks, generated links, and client imports.
-sqlite3 "$TARGET_DIR/runtime/new-api-data/new-api.db" "PRAGMA busy_timeout=30000; INSERT INTO options(key,value) VALUES('ServerAddress','https://$NEWAPI_DOMAIN') ON CONFLICT(key) DO UPDATE SET value=excluded.value;"
+sqlite3 "$TARGET_DIR/runtime/new-api-data/new-api.db" "PRAGMA busy_timeout=30000; INSERT INTO options(key,value) VALUES('ServerAddress','https://$NEWAPI_DOMAIN'),('SystemName','unsigned 中转站') ON CONFLICT(key) DO UPDATE SET value=excluded.value;"
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U sub2api -d sub2api \
   -v "api_base_url=https://$SUB2API_DOMAIN" \
   -v "frontend_url=https://$SUB2API_DOMAIN" <<'SQL'
