@@ -5,7 +5,10 @@
 ## 当前服务器
 
 - 公网 IPv4：`8.211.177.19`
-- New API：`https://newapi.8-211-177-19.sslip.io`
+- New API 主域名：`https://unassigned.top`
+- New API 兼容域名：`https://newapi.8-211-177-19.sslip.io`
+- `https://www.unassigned.top` 永久跳转到主域名。
+- DNS：`unassigned.top` 和 `www.unassigned.top` 的 A 记录均指向 `8.211.177.19`。
 - Sub2API：`https://sub2api.8-211-177-19.sslip.io`
 - 运行目录：`/opt/unsigned-relay`
 - Docker：26.1.3；Compose：2.27.0
@@ -30,7 +33,7 @@
 sudo bash deploy/relay/scripts/deploy.sh
 ```
 
-脚本会从公网 IPv4 生成 sslip.io 域名，在 `/opt/unsigned-relay/.env` 中生成独立随机密钥，启动服务，初始化 New API，持久化两套后台的公网回调/客户端地址，并安装 systemd 服务和每日备份定时器。`.env` 权限固定为 `0600`，不得提交到 Git。
+脚本会将 `unassigned.top` 配置为 New API 主域名，从公网 IPv4 生成兼容 sslip.io 域名，在 `/opt/unsigned-relay/.env` 中生成独立随机密钥，启动服务，初始化 New API，持久化两套后台的公网回调/客户端地址，并安装 systemd 服务和每日备份定时器。`.env` 权限固定为 `0600`，不得提交到 Git。
 
 管理员用户名和密码只存放在：
 

@@ -42,7 +42,7 @@ unassigned Base URL、模型目录、账户登录、专属密钥、Agent 小队�
 - 自定义 Agent 小队：协调 Agent、执行模式、成员角色、成员模型和独立提示词。
 - 银黑皮肤系统、图片上传，以及通过中转站 `gpt-image-2` 生成皮肤。
 - 控制台、模型广场、文档、Agent 集群、API Key 和皮肤资源入口。
-- 固定 Base URL：`https://newapi.8-211-177-19.sslip.io/v1`。
+- 固定 Base URL：`https://unassigned.top/v1`。
 
 ## 本地开发
 

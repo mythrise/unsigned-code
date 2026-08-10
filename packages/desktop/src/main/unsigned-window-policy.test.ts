@@ -37,10 +37,10 @@ describe("unsigned account window policy", () => {
 
   test("blocks origin lookalikes, unsafe schemes, credentials, and malformed URLs", () => {
     const blocked = [
-      "http://newapi.8-211-177-19.sslip.io/dashboard",
-      "https://newapi.8-211-177-19.sslip.io.evil.example/dashboard",
-      "https://newapi.8-211-177-19.sslip.io:444/dashboard",
-      "https://user:secret@newapi.8-211-177-19.sslip.io/dashboard",
+      "http://unassigned.top/dashboard",
+      "https://unassigned.top.evil.example/dashboard",
+      "https://unassigned.top:444/dashboard",
+      "https://user:secret@unassigned.top/dashboard",
       "javascript:alert(1)",
       "file:///etc/passwd",
       "data:text/html,hello",

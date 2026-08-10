@@ -1,4 +1,4 @@
-export const UNSIGNED_ORIGIN = "https://newapi.8-211-177-19.sslip.io"
+export const UNSIGNED_ORIGIN = "https://unassigned.top"
 const unsignedHost = new URL(UNSIGNED_ORIGIN).hostname
 
 export const UNSIGNED_PAGES = {

@@ -17,6 +17,9 @@ set +a
 cd "$ROOT_DIR"
 
 current_newapi_domain="$NEWAPI_DOMAIN"
+current_public_ipv4="$(curl -4fsS --max-time 10 https://api.ipify.org)"
+current_newapi_legacy_domain="${NEWAPI_LEGACY_DOMAIN:-newapi.${current_public_ipv4//./-}.sslip.io}"
+current_newapi_www_domain="${NEWAPI_WWW_DOMAIN:-www.$NEWAPI_DOMAIN}"
 current_sub2api_domain="$SUB2API_DOMAIN"
 current_acme_email="$ACME_EMAIL"
 "$ROOT_DIR/scripts/backup.sh" >/dev/null
@@ -27,6 +30,8 @@ set -a
 source "$stage_dir/relay.env"
 set +a
 NEWAPI_DOMAIN="$current_newapi_domain"
+NEWAPI_LEGACY_DOMAIN="$current_newapi_legacy_domain"
+NEWAPI_WWW_DOMAIN="$current_newapi_www_domain"
 SUB2API_DOMAIN="$current_sub2api_domain"
 ACME_EMAIL="$current_acme_email"
 env_file="$(mktemp "$ROOT_DIR/.env.restore.XXXXXX")"
@@ -34,6 +39,8 @@ chmod 0600 "$env_file"
 {
   printf 'COMPOSE_PROJECT_NAME=%s\n' "${COMPOSE_PROJECT_NAME:-unsigned-relay}"
   printf 'NEWAPI_DOMAIN=%s\n' "$NEWAPI_DOMAIN"
+  printf 'NEWAPI_LEGACY_DOMAIN=%s\n' "$NEWAPI_LEGACY_DOMAIN"
+  printf 'NEWAPI_WWW_DOMAIN=%s\n' "$NEWAPI_WWW_DOMAIN"
   printf 'SUB2API_DOMAIN=%s\n' "$SUB2API_DOMAIN"
   printf 'ACME_EMAIL=%s\n' "$ACME_EMAIL"
   printf 'NEWAPI_ADMIN_USERNAME=%s\n' "$NEWAPI_ADMIN_USERNAME"

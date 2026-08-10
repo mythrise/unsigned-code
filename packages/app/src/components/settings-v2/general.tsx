@@ -502,7 +502,7 @@ export const SettingsGeneralV2: Component<{
             description={
               <>
                 {language.t("settings.general.row.theme.description")}{" "}
-                <Link class="settings-v2-link" href="https://newapi.8-211-177-19.sslip.io/docs">
+                <Link class="settings-v2-link" href="https://unassigned.top/docs">
                   {language.t("common.learnMore")}
                 </Link>
               </>

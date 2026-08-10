@@ -32,7 +32,7 @@ import { generateImage } from "ai"
 
 const UNSIGNED_PROVIDER_ID = "unsigned"
 const UNSIGNED_IMAGE_MODEL = "gpt-image-2"
-const UNSIGNED_IMAGE_BASE_URL = "https://newapi.8-211-177-19.sslip.io/v1"
+const UNSIGNED_IMAGE_BASE_URL = "https://unassigned.top/v1"
 
 function authKey(info: Auth.Info | undefined) {
   if (!info) return

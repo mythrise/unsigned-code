@@ -11,7 +11,7 @@ import {
 
 describe("unsigned login window policy", () => {
   test("uses the deployed relay sign-in route", () => {
-    expect(UNSIGNED_LOGIN_URL).toBe("https://newapi.8-211-177-19.sslip.io/sign-in")
+    expect(UNSIGNED_LOGIN_URL).toBe("https://unassigned.top/sign-in")
   })
 
   test("treats a superseded Electron navigation as cancellation, not an outage", () => {
@@ -35,7 +35,7 @@ describe("unsigned login window policy", () => {
       "unsigned-login://save-proxy?port=7897&next=https://evil.example",
       "unsigned-login://retry?next=1",
       "unsigned-login://user:secret@retry",
-      "https://newapi.8-211-177-19.sslip.io/sign-in",
+      "https://unassigned.top/sign-in",
     ]
     expect(blocked.map(parseUnsignedLoginAction)).toEqual(blocked.map(() => undefined))
   })
@@ -80,7 +80,7 @@ describe("unsigned login window policy", () => {
   })
 
   test("does not rebrand a lookalike origin", () => {
-    const window = new GlobalWindow({ url: "https://newapi.8-211-177-19.sslip.io.evil.example/sign-in" })
+    const window = new GlobalWindow({ url: "https://unassigned.top.evil.example/sign-in" })
     window.document.write("<title>unsigned 中转站</title><h1>unsigned 中转站</h1>")
 
     expect(runBrandScript(window)).toBe(false)

@@ -504,7 +504,7 @@ describe("ProviderTransform.options - gpt-5 textVerbosity", () => {
       providerID: "unsigned",
       api: {
         id: "gpt-5.6-sol",
-        url: "https://newapi.8-211-177-19.sslip.io/v1",
+        url: "https://unassigned.top/v1",
         npm: "@ai-sdk/openai-compatible",
       },
     }

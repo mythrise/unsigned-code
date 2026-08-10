@@ -13,6 +13,8 @@ services:
       - "443:443/udp"
     environment:
       NEWAPI_DOMAIN: ${NEWAPI_DOMAIN}
+      NEWAPI_LEGACY_DOMAIN: ${NEWAPI_LEGACY_DOMAIN}
+      NEWAPI_WWW_DOMAIN: ${NEWAPI_WWW_DOMAIN}
       SUB2API_DOMAIN: ${SUB2API_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL}
     volumes:

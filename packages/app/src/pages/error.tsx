@@ -354,7 +354,7 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
             <button
               type="button"
               class="flex items-center text-text-interactive-base gap-1"
-              onClick={() => platform.openLink("https://newapi.8-211-177-19.sslip.io/docs")}
+              onClick={() => platform.openLink("https://unassigned.top/docs")}
             >
               <div>打开 unassigned 文档</div>
             </button>

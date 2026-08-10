@@ -39,7 +39,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <content_rating type="oars-1.1" />
 
-  <url type="homepage">https://newapi.8-211-177-19.sslip.io</url>
+  <url type="homepage">https://unassigned.top</url>
 </component>
 `
 

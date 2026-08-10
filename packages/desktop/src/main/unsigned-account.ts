@@ -7,7 +7,7 @@ import type {
   UnsignedTokenSummary,
 } from "../shared/unsigned-account"
 
-export const UNSIGNED_ACCOUNT_ORIGIN = "https://newapi.8-211-177-19.sslip.io"
+export const UNSIGNED_ACCOUNT_ORIGIN = "https://unassigned.top"
 
 type JsonRecord = Record<string, unknown>
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>

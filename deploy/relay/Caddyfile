@@ -5,7 +5,7 @@
   }
 }
 
-{$NEWAPI_DOMAIN} {
+(newapi_proxy) {
   encode zstd gzip
   reverse_proxy new-api:3000 {
     flush_interval -1
@@ -15,6 +15,14 @@
       keepalive 2m
     }
   }
+}
+
+{$NEWAPI_DOMAIN}, {$NEWAPI_LEGACY_DOMAIN} {
+  import newapi_proxy
+}
+
+{$NEWAPI_WWW_DOMAIN} {
+  redir https://{$NEWAPI_DOMAIN}{uri} permanent
 }
 
 {$SUB2API_DOMAIN} {

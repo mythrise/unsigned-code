@@ -25,9 +25,11 @@ if [[ ! -f "$TARGET_DIR/.env" ]]; then
   umask 077
   cat >"$TARGET_DIR/.env" <<EOF
 COMPOSE_PROJECT_NAME=unsigned-relay
-NEWAPI_DOMAIN=newapi.${DOMAIN_IP}.sslip.io
+NEWAPI_DOMAIN=unassigned.top
+NEWAPI_LEGACY_DOMAIN=newapi.${DOMAIN_IP}.sslip.io
+NEWAPI_WWW_DOMAIN=www.unassigned.top
 SUB2API_DOMAIN=sub2api.${DOMAIN_IP}.sslip.io
-ACME_EMAIL=admin@${DOMAIN_IP}.sslip.io
+ACME_EMAIL=admin@unassigned.top
 NEWAPI_ADMIN_USERNAME=admin
 NEWAPI_ADMIN_PASSWORD=$(openssl rand -hex 18)
 NEWAPI_SESSION_SECRET=$(openssl rand -hex 32)
@@ -42,15 +44,19 @@ BACKUP_RETENTION_DAYS=14
 EOF
 fi
 chmod 0600 "$TARGET_DIR/.env"
+grep -q '^NEWAPI_LEGACY_DOMAIN=' "$TARGET_DIR/.env" || printf 'NEWAPI_LEGACY_DOMAIN=newapi.%s.sslip.io\n' "$DOMAIN_IP" >>"$TARGET_DIR/.env"
+grep -q '^NEWAPI_WWW_DOMAIN=' "$TARGET_DIR/.env" || printf 'NEWAPI_WWW_DOMAIN=www.%s\n' "$(sed -n 's/^NEWAPI_DOMAIN=//p' "$TARGET_DIR/.env")" >>"$TARGET_DIR/.env"
 
 set -a
 source "$TARGET_DIR/.env"
 set +a
+export NEWAPI_LEGACY_DOMAIN="${NEWAPI_LEGACY_DOMAIN:-newapi.${DOMAIN_IP}.sslip.io}"
+export NEWAPI_WWW_DOMAIN="${NEWAPI_WWW_DOMAIN:-www.$NEWAPI_DOMAIN}"
 for secret_name in NEWAPI_ADMIN_PASSWORD NEWAPI_SESSION_SECRET NEWAPI_CRYPTO_SECRET SUB2API_ADMIN_PASSWORD SUB2API_JWT_SECRET SUB2API_TOTP_KEY POSTGRES_PASSWORD REDIS_PASSWORD; do
   secret_value="${!secret_name:-}"
   [[ -n "$secret_value" && "$secret_value" != change_me ]] || { echo "invalid $secret_name in $TARGET_DIR/.env" >&2; exit 1; }
 done
-for domain_name in "$NEWAPI_DOMAIN" "$SUB2API_DOMAIN"; do
+for domain_name in "$NEWAPI_DOMAIN" "$NEWAPI_LEGACY_DOMAIN" "$NEWAPI_WWW_DOMAIN" "$SUB2API_DOMAIN"; do
   [[ "$domain_name" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "invalid relay domain: $domain_name" >&2; exit 1; }
 done
 

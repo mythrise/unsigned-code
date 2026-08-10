@@ -16,7 +16,7 @@ export default function ApiSwitchView() {
   const platform = usePlatform()
   const providers = useProviders()
   const [target, setTarget] = createSignal<ApiSwitchTarget>("codex")
-  const [baseURL, setBaseURL] = createSignal("https://newapi.8-211-177-19.sslip.io/v1")
+  const [baseURL, setBaseURL] = createSignal("https://unassigned.top/v1")
   const [apiKey, setApiKey] = createSignal("")
   const [busy, setBusy] = createSignal<"preview" | "apply" | "restore">()
   const [preview, setPreview] = createSignal<{ content: string; changed: boolean; path: string }>()
