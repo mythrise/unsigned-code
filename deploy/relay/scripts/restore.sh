@@ -59,7 +59,7 @@ mv -- "$env_file" "$ROOT_DIR/.env"
 chmod 0600 "$ROOT_DIR/.env"
 
 install -m 0640 "$stage_dir/new-api.db" "$ROOT_DIR/runtime/new-api-data/new-api.db"
-sqlite3 "$ROOT_DIR/runtime/new-api-data/new-api.db" "PRAGMA busy_timeout=30000; INSERT INTO options(key,value) VALUES('ServerAddress','https://$NEWAPI_DOMAIN'),('SystemName','unsigned 中转站') ON CONFLICT(key) DO UPDATE SET value=excluded.value;"
+sqlite3 "$ROOT_DIR/runtime/new-api-data/new-api.db" "PRAGMA busy_timeout=30000; DELETE FROM options WHERE key='HomePageContent' AND value='充值网站：https://pay.ldxp.cn/shop/RVIZBFKV'; DELETE FROM options WHERE key='DocsLink'; INSERT INTO options(key,value) VALUES('ServerAddress','https://$NEWAPI_DOMAIN'),('SystemName','unsigned 中转站'),('Logo','https://$NEWAPI_DOMAIN/theme/logo-mark.png?v=unassigned-20260812'),('HeaderNavModules','{\"home\":true,\"console\":true,\"pricing\":{\"enabled\":true,\"requireAuth\":false},\"rankings\":{\"enabled\":false,\"requireAuth\":false},\"docs\":true,\"about\":false}'),('general_setting.docs_link','https://$NEWAPI_DOMAIN/docs'),('TopUpLink','https://pay.ldxp.cn/shop/RVIZBFKV') ON CONFLICT(key) DO UPDATE SET value=excluded.value;"
 find "$ROOT_DIR/runtime/sub2api-data" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 tar -xzf "$stage_dir/sub2api-data.tar.gz" -C "$ROOT_DIR/runtime/sub2api-data"
 find "$ROOT_DIR/runtime/redis-data" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
@@ -79,5 +79,6 @@ VALUES
   ('frontend_url', :'frontend_url', NOW())
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
 SQL
+"$ROOT_DIR/scripts/reconcile-newapi-routes.sh"
 docker compose up -d --remove-orphans
 "$ROOT_DIR/scripts/health.sh"

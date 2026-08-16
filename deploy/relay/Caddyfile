@@ -75,12 +75,32 @@
 
 {$SUB2API_DOMAIN} {
   encode zstd gzip
-  reverse_proxy sub2api:8080 {
-    flush_interval -1
-    transport http {
-      dial_timeout 10s
-      response_header_timeout 300s
-      keepalive 2m
+
+  @theme_root path /theme
+  redir @theme_root /theme/ permanent
+
+  handle_path /theme/* {
+    root * /srv/theme
+    header Cache-Control "public, max-age=86400"
+    file_server
+  }
+
+  @docs path /docs /docs/
+  handle @docs {
+    root * /srv/theme
+    rewrite * /docs.html
+    header Cache-Control "no-store"
+    file_server
+  }
+
+  handle {
+    reverse_proxy sub2api:8080 {
+      flush_interval -1
+      transport http {
+        dial_timeout 10s
+        response_header_timeout 300s
+        keepalive 2m
+      }
     }
   }
 }

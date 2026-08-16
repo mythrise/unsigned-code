@@ -2336,6 +2336,26 @@ body[data-unsigned] hr {
   }
 }
 
+/* Homepage brand copy keeps the silver signal without upstream color leakage. */
+.un-route-home .un-brand-gradient {
+  color: #f3f3f5 !important;
+  background: linear-gradient(105deg, #ffffff 0%, #c8c8cf 52%, #8c8c96 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+@media (max-width: 640px) {
+  .un-route-home .un-home-actions {
+    width: 100% !important;
+  }
+
+  .un-route-home .un-home-actions > a,
+  .un-route-home .un-home-actions > button {
+    flex: 0 1 auto;
+  }
+}
+
 /* ================================================================
    >>> PART: 60-motion.css
    ================================================================ */

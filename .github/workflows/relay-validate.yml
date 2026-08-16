@@ -28,7 +28,13 @@ jobs:
         run: |
           node --check deploy/relay/theme/unsigned.js
           node --check deploy/relay/theme/klein-bottle.js
-          grep -q '<title>unsigned 中转站</title>' deploy/relay/theme/index.html
+          node --check deploy/relay/theme/runtime.js
+          node --check deploy/relay/theme/wallet-commerce.js
+          grep -q '<title>unassigned 中转站</title>' deploy/relay/theme/index.html
+          grep -q 'v6-community-link' deploy/relay/theme/index.html
+          grep -q 'https://t.me/unassigned66' deploy/relay/theme/runtime.js
           grep -q 'Unsigned Relay Handbook' deploy/relay/theme/docs.html
           test -s deploy/relay/theme/logo-mark.png
           test -s deploy/relay/theme/unsigned.css
+          test -s deploy/relay/theme/wallet-commerce.css
+          grep -q 'https://pay.ldxp.cn/shop/RVIZBFKV' deploy/relay/theme/wallet-commerce.js
